@@ -1,0 +1,9 @@
+{
+  "id": "board",
+  "component": "Board",
+  "children": [
+    "clock",
+    "weather"
+  ],
+  "columns": 3
+}

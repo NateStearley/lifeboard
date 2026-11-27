@@ -1,0 +1,46 @@
+{
+  "type": "object",
+  "description": "Notable events in the coming days. The display computes the countdowns.",
+  "properties": {
+    "component": {
+      "const": "UpcomingEvents"
+    },
+    "title": {
+      "$ref": "common_types.json#/$defs/DynamicString"
+    },
+    "events": {
+      "oneOf": [
+        {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string"
+              },
+              "date": {
+                "type": "string",
+                "format": "date"
+              },
+              "note": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "title",
+              "date"
+            ],
+            "additionalProperties": false
+          }
+        },
+        {
+          "$ref": "common_types.json#/$defs/DataBinding"
+        }
+      ]
+    }
+  },
+  "required": [
+    "component",
+    "events"
+  ]
+}

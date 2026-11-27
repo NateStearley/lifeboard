@@ -1,0 +1,11 @@
+{
+  "id": "upcomingevents",
+  "component": "UpcomingEvents",
+  "title": "Coming up",
+  "events": [
+    {
+      "title": "Flight home",
+      "date": "2026-12-18"
+    }
+  ]
+}

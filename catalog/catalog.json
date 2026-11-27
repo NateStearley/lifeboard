@@ -1,0 +1,351 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/NateStearley/lifeboard/catalog/v1",
+  "catalogId": "https://github.com/NateStearley/lifeboard/catalog/v1",
+  "protocolVersion": "1.0",
+  "title": "Lifeboard catalog",
+  "description": "Components for a glanceable personal dashboard.",
+  "components": {
+    "Agenda": {
+      "type": "object",
+      "description": "Timed events for one day. Mark events that differ from the usual or previous schedule.",
+      "properties": {
+        "component": {
+          "const": "Agenda"
+        },
+        "title": {
+          "$ref": "common_types.json#/$defs/DynamicString"
+        },
+        "events": {
+          "oneOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string"
+                  },
+                  "start": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "end": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "location": {
+                    "type": "string"
+                  },
+                  "change": {
+                    "type": "string",
+                    "enum": [
+                      "new",
+                      "moved",
+                      "cancelled"
+                    ]
+                  }
+                },
+                "required": [
+                  "title",
+                  "start"
+                ],
+                "additionalProperties": false
+              }
+            },
+            {
+              "$ref": "common_types.json#/$defs/DataBinding"
+            }
+          ]
+        }
+      },
+      "required": [
+        "component",
+        "events"
+      ]
+    },
+    "Alert": {
+      "type": "object",
+      "description": "One thing that needs attention, such as a schedule change or a big event. Use sparingly.",
+      "properties": {
+        "component": {
+          "const": "Alert"
+        },
+        "severity": {
+          "type": "string",
+          "enum": [
+            "info",
+            "warning",
+            "urgent"
+          ]
+        },
+        "title": {
+          "$ref": "common_types.json#/$defs/DynamicString"
+        },
+        "message": {
+          "$ref": "common_types.json#/$defs/DynamicString"
+        },
+        "expiresAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "The display hides the alert after this time."
+        }
+      },
+      "required": [
+        "component",
+        "severity",
+        "title"
+      ]
+    },
+    "Board": {
+      "type": "object",
+      "description": "Root grid that arranges widgets in reading order.",
+      "properties": {
+        "component": {
+          "const": "Board"
+        },
+        "children": {
+          "$ref": "common_types.json#/$defs/ChildList"
+        },
+        "columns": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 6
+        }
+      },
+      "required": [
+        "component",
+        "children"
+      ]
+    },
+    "Clock": {
+      "type": "object",
+      "description": "Current time and date. The display ticks it; no agent updates needed.",
+      "properties": {
+        "component": {
+          "const": "Clock"
+        },
+        "timeZone": {
+          "type": "string",
+          "description": "IANA name, e.g. America/Chicago. Defaults to the display's zone."
+        },
+        "hour12": {
+          "type": "boolean"
+        },
+        "showSeconds": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "component"
+      ]
+    },
+    "Reminders": {
+      "type": "object",
+      "description": "Time-sensitive nudges.",
+      "properties": {
+        "component": {
+          "const": "Reminders"
+        },
+        "title": {
+          "$ref": "common_types.json#/$defs/DynamicString"
+        },
+        "items": {
+          "oneOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "label": {
+                    "type": "string"
+                  },
+                  "at": {
+                    "type": "string",
+                    "format": "date-time"
+                  }
+                },
+                "required": [
+                  "label"
+                ],
+                "additionalProperties": false
+              }
+            },
+            {
+              "$ref": "common_types.json#/$defs/DataBinding"
+            }
+          ]
+        }
+      },
+      "required": [
+        "component",
+        "items"
+      ]
+    },
+    "TodoList": {
+      "type": "object",
+      "description": "Checklist of tasks, most important first.",
+      "properties": {
+        "component": {
+          "const": "TodoList"
+        },
+        "title": {
+          "$ref": "common_types.json#/$defs/DynamicString"
+        },
+        "items": {
+          "oneOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "label": {
+                    "type": "string"
+                  },
+                  "done": {
+                    "type": "boolean"
+                  },
+                  "due": {
+                    "type": "string",
+                    "format": "date"
+                  }
+                },
+                "required": [
+                  "label",
+                  "done"
+                ],
+                "additionalProperties": false
+              }
+            },
+            {
+              "$ref": "common_types.json#/$defs/DataBinding"
+            }
+          ]
+        }
+      },
+      "required": [
+        "component",
+        "items"
+      ]
+    },
+    "UpcomingEvents": {
+      "type": "object",
+      "description": "Notable events in the coming days. The display computes the countdowns.",
+      "properties": {
+        "component": {
+          "const": "UpcomingEvents"
+        },
+        "title": {
+          "$ref": "common_types.json#/$defs/DynamicString"
+        },
+        "events": {
+          "oneOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string"
+                  },
+                  "date": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "note": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "title",
+                  "date"
+                ],
+                "additionalProperties": false
+              }
+            },
+            {
+              "$ref": "common_types.json#/$defs/DataBinding"
+            }
+          ]
+        }
+      },
+      "required": [
+        "component",
+        "events"
+      ]
+    },
+    "Weather": {
+      "type": "object",
+      "description": "Current conditions and today's range.",
+      "properties": {
+        "component": {
+          "const": "Weather"
+        },
+        "location": {
+          "$ref": "common_types.json#/$defs/DynamicString"
+        },
+        "temperature": {
+          "$ref": "common_types.json#/$defs/DynamicNumber"
+        },
+        "high": {
+          "$ref": "common_types.json#/$defs/DynamicNumber"
+        },
+        "low": {
+          "$ref": "common_types.json#/$defs/DynamicNumber"
+        },
+        "condition": {
+          "$ref": "common_types.json#/$defs/DynamicString"
+        },
+        "unit": {
+          "type": "string",
+          "enum": [
+            "C",
+            "F"
+          ]
+        }
+      },
+      "required": [
+        "component",
+        "location",
+        "temperature",
+        "unit"
+      ]
+    }
+  },
+  "$defs": {
+    "anyComponent": {
+      "oneOf": [
+        {
+          "$ref": "#/components/Agenda"
+        },
+        {
+          "$ref": "#/components/Alert"
+        },
+        {
+          "$ref": "#/components/Board"
+        },
+        {
+          "$ref": "#/components/Clock"
+        },
+        {
+          "$ref": "#/components/Reminders"
+        },
+        {
+          "$ref": "#/components/TodoList"
+        },
+        {
+          "$ref": "#/components/UpcomingEvents"
+        },
+        {
+          "$ref": "#/components/Weather"
+        }
+      ],
+      "discriminator": {
+        "propertyName": "component"
+      }
+    },
+    "anyFunction": {
+      "not": {}
+    }
+  }
+}

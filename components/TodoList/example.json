@@ -1,0 +1,12 @@
+{
+  "id": "todolist",
+  "component": "TodoList",
+  "title": "Todo",
+  "items": [
+    {
+      "label": "Send rent",
+      "done": false,
+      "due": "2026-12-01"
+    }
+  ]
+}

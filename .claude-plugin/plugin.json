@@ -1,0 +1,7 @@
+{
+  "name": "lifeboard",
+  "version": "0.0.1",
+  "description": "Curate a personal dashboard screen with A2UI. Early scaffold: no display yet.",
+  "author": { "name": "Nate Stearley" },
+  "repository": "https://github.com/NateStearley/lifeboard"
+}

@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.env
+.env.*
+.DS_Store
+# Real boards contain personal data. Never commit them.
+# Leading slash: without it, macOS also ignores components/Board.
+/board/

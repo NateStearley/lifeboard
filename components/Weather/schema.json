@@ -1,0 +1,37 @@
+{
+  "type": "object",
+  "description": "Current conditions and today's range.",
+  "properties": {
+    "component": {
+      "const": "Weather"
+    },
+    "location": {
+      "$ref": "common_types.json#/$defs/DynamicString"
+    },
+    "temperature": {
+      "$ref": "common_types.json#/$defs/DynamicNumber"
+    },
+    "high": {
+      "$ref": "common_types.json#/$defs/DynamicNumber"
+    },
+    "low": {
+      "$ref": "common_types.json#/$defs/DynamicNumber"
+    },
+    "condition": {
+      "$ref": "common_types.json#/$defs/DynamicString"
+    },
+    "unit": {
+      "type": "string",
+      "enum": [
+        "C",
+        "F"
+      ]
+    }
+  },
+  "required": [
+    "component",
+    "location",
+    "temperature",
+    "unit"
+  ]
+}

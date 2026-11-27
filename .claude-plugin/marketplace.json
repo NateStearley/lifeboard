@@ -1,0 +1,12 @@
+{
+  "name": "lifeboard",
+  "description": "The Lifeboard plugin",
+  "owner": { "name": "Nate Stearley" },
+  "plugins": [
+    {
+      "name": "lifeboard",
+      "source": "./",
+      "description": "Curate a personal dashboard screen with A2UI. Early scaffold: no display yet."
+    }
+  ]
+}

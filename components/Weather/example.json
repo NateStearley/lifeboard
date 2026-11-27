@@ -1,0 +1,12 @@
+{
+  "id": "weather",
+  "component": "Weather",
+  "location": "Minneapolis",
+  "temperature": {
+    "@path": "/live/weather/temperature"
+  },
+  "unit": "F",
+  "condition": "Cloudy",
+  "high": 34,
+  "low": 22
+}

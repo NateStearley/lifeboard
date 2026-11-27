@@ -1,0 +1,42 @@
+{
+  "type": "object",
+  "description": "Time-sensitive nudges.",
+  "properties": {
+    "component": {
+      "const": "Reminders"
+    },
+    "title": {
+      "$ref": "common_types.json#/$defs/DynamicString"
+    },
+    "items": {
+      "oneOf": [
+        {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "at": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "label"
+            ],
+            "additionalProperties": false
+          }
+        },
+        {
+          "$ref": "common_types.json#/$defs/DataBinding"
+        }
+      ]
+    }
+  },
+  "required": [
+    "component",
+    "items"
+  ]
+}

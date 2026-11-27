@@ -1,0 +1,6 @@
+{
+  "id": "clock",
+  "component": "Clock",
+  "timeZone": "America/Chicago",
+  "hour12": true
+}

@@ -1,0 +1,22 @@
+{
+  "type": "object",
+  "description": "Current time and date. The display ticks it; no agent updates needed.",
+  "properties": {
+    "component": {
+      "const": "Clock"
+    },
+    "timeZone": {
+      "type": "string",
+      "description": "IANA name, e.g. America/Chicago. Defaults to the display's zone."
+    },
+    "hour12": {
+      "type": "boolean"
+    },
+    "showSeconds": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "component"
+  ]
+}

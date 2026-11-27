@@ -1,0 +1,58 @@
+{
+  "type": "object",
+  "description": "Timed events for one day. Mark events that differ from the usual or previous schedule.",
+  "properties": {
+    "component": {
+      "const": "Agenda"
+    },
+    "title": {
+      "$ref": "common_types.json#/$defs/DynamicString"
+    },
+    "events": {
+      "oneOf": [
+        {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string"
+              },
+              "start": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "end": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "location": {
+                "type": "string"
+              },
+              "change": {
+                "type": "string",
+                "enum": [
+                  "new",
+                  "moved",
+                  "cancelled"
+                ]
+              }
+            },
+            "required": [
+              "title",
+              "start"
+            ],
+            "additionalProperties": false
+          }
+        },
+        {
+          "$ref": "common_types.json#/$defs/DataBinding"
+        }
+      ]
+    }
+  },
+  "required": [
+    "component",
+    "events"
+  ]
+}

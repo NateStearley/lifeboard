@@ -1,0 +1,10 @@
+{
+  "id": "reminders",
+  "component": "Reminders",
+  "items": [
+    {
+      "label": "Take out recycling",
+      "at": "2026-11-30T19:00:00-06:00"
+    }
+  ]
+}

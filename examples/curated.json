@@ -1,0 +1,6 @@
+{
+  "alerts": [{ "severity": "warning", "title": "Standup moved", "message": "Now 9:30, was 10:00.", "expiresAt": "2026-11-30T09:45:00-06:00" }],
+  "todos": [{ "label": "Send rent", "done": false, "due": "2026-12-01" }, { "label": "Buy salt for the steps", "done": false }],
+  "reminders": [{ "label": "Take out recycling", "at": "2026-11-30T19:00:00-06:00" }],
+  "upcoming": [{ "title": "Flight home", "date": "2026-12-18", "note": "Check in the day before" }]
+}

@@ -1,0 +1,60 @@
+{
+  "type": "object",
+  "description": "Things that need attention, such as a schedule change or a big event. At most two. The display hides expired alerts, and the widget when it is empty.",
+  "properties": {
+    "component": {
+      "const": "Alerts"
+    },
+    "items": {
+      "oneOf": [
+        {
+          "type": "array",
+          "maxItems": 2,
+          "items": {
+            "type": "object",
+            "properties": {
+              "severity": {
+                "type": "string",
+                "enum": [
+                  "info",
+                  "warning",
+                  "urgent"
+                ]
+              },
+              "title": {
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              },
+              "expiresAt": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "severity",
+              "title"
+            ],
+            "additionalProperties": false
+          }
+        },
+        {
+          "$ref": "common_types.json#/$defs/DataBinding"
+        }
+      ]
+    },
+    "size": {
+      "type": "string",
+      "enum": [
+        "banner"
+      ],
+      "default": "banner",
+      "description": "Fixed preset. banner: full width. Items that don't fit show as '+N more'."
+    }
+  },
+  "required": [
+    "component",
+    "items"
+  ]
+}

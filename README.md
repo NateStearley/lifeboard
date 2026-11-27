@@ -10,8 +10,12 @@ renders only components from this repo's catalog.
 | Works now | Planned |
 | --- | --- |
 | A2UI 1.0 catalog with 8 components | Web display |
-| Catalog builder and structural board check | Local board server |
-| Draft Claude skills | MCP tools, live weather and calendar sources |
+| Fixed layout plus data, composed into A2UI by code | Local board server |
+| Catalog builder, compact summary and board check | MCP tools, live weather and calendar sources |
+| Draft Claude skills | |
+
+To keep token use low, a normal agent run writes only a small data file. See
+[Keeping token use low](docs/architecture.md#keeping-token-use-low).
 
 ## Try it
 
@@ -35,10 +39,11 @@ claude --plugin-dir .
 
 ```
 components/<Name>/   schema.json and example.json, one folder per component
-catalog/             generated catalog (npm run build)
-examples/            a sample board as A2UI messages (fictional data)
+catalog/             generated catalog and summary (npm run build)
+layouts/             the default board layout
+examples/            sample data and the board composed from it (fictional)
 skills/              lifeboard (curate) and add-component (extend)
-scripts/             catalog builder and board check
+scripts/             catalog builder, board composer and board check
 docs/                research and architecture
 .claude-plugin/      plugin and marketplace manifests
 ```
@@ -46,7 +51,7 @@ docs/                research and architecture
 ## Components
 
 `Board`, `Clock`, `Weather`, `Agenda`, `TodoList`, `Reminders`,
-`UpcomingEvents`, `Alert`
+`UpcomingEvents`, `Alerts`
 
 ## Docs
 

@@ -1,6 +1,6 @@
 {
   "type": "object",
-  "description": "Timed events for one day. Mark events that differ from the usual or previous schedule.",
+  "description": "Timed events for one day. The calendar source sets change by comparing with the previous schedule.",
   "properties": {
     "component": {
       "const": "Agenda"
@@ -49,6 +49,16 @@
           "$ref": "common_types.json#/$defs/DataBinding"
         }
       ]
+    },
+    "size": {
+      "type": "string",
+      "enum": [
+        "small",
+        "medium",
+        "large"
+      ],
+      "default": "large",
+      "description": "Fixed preset. small: next event and a count. medium: next three. large: the whole day. Items that don't fit show as '+N more'."
     }
   },
   "required": [

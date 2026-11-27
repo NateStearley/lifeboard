@@ -2,8 +2,8 @@
 
 Researched 2026-11-27 from web pages and search results. Items marked
 **unverified** came from secondary coverage or could not be confirmed. The
-morning-briefing plugin, claude-panel, the landscape overview and the OpenClaw
-Canvas note rest on search summaries only; we didn't open those pages.
+morning-briefing plugin, claude-panel, and the landscape overview rest on
+search summaries only; we didn't open those pages.
 
 ## 1. A2UI
 
@@ -61,19 +61,12 @@ article), [json-render](https://github.com/vercel-labs/json-render),
 | --- | --- | --- | --- |
 | [a2ui-claude-starter](https://github.com/Nurhak/a2ui-claude-starter) | Claude chat that streams A2UI 1.0 into React | Validate before render | Nothing persists or refreshes |
 | [a2ui-render](https://github.com/stan-dani/a2ui-render) | Claude Code plugin drawing A2UI inside a session | A file feed any script can append to | The view lives only inside a session |
-| [OpenClaw dashboards](https://docs.openclaw.ai/web/dashboards) | Agent-managed widget grids | Named widgets, per-widget permissions | See the note below |
 | [Glance](https://github.com/glanceapp/glance) (AGPL-3.0) | Self-hosted feed dashboard, no AI | Config-only widgets with cache TTLs | No background refresh; copyleft code |
 | [MagicMirror²](https://github.com/MagicMirrorOrg/MagicMirror) | Modular smart-mirror platform | Display client plus server-side helpers | Hand-edited config per module |
 | [TRMNL](https://help.trmnl.com/en/articles/17432548-mcp-server) | E-ink dashboard with an MCP server | Device pulls screens; read and write permissions split | Tied to its hardware and service |
 | [ChatGPT Pulse](https://openai.com/index/introducing-chatgpt-pulse/) | Overnight personalised cards (closed) | Scheduled curation with "more or less of this" feedback | A feed, not a glanceable board |
 | [morning-briefing plugin](https://github.com/roeibh/morning-briefing-claude-plugin) | One-off HTML briefing | Combine sources, then render once | Static output |
 | [claude-panel](https://github.com/alex-radaev/claude-panel) | Ambient status screen for Claude Code | Background agent updates the screen | About coding sessions, not daily life |
-
-**OpenClaw note.** Its dashboard docs say "A2UI widgets and the plugin API for
-registering widget content kinds have been removed," in favour of HTML widgets.
-The page we read doesn't say why. Its Canvas feature documented A2UI v0.8. Treat
-this as a reason to keep our widget definitions independent enough that another
-renderer could be swapped in.
 
 In these searches we found no project that combines a personal-life board, a
 headless Claude agent, A2UI, and a simple way to add components. That is not

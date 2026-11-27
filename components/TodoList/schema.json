@@ -37,6 +37,16 @@
           "$ref": "common_types.json#/$defs/DataBinding"
         }
       ]
+    },
+    "size": {
+      "type": "string",
+      "enum": [
+        "small",
+        "medium",
+        "large"
+      ],
+      "default": "medium",
+      "description": "Fixed preset. small: top two. medium: top three with due dates. large: about eight. Items that don't fit show as '+N more'."
     }
   },
   "required": [

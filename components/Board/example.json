@@ -4,6 +4,5 @@
   "children": [
     "clock",
     "weather"
-  ],
-  "columns": 3
+  ]
 }

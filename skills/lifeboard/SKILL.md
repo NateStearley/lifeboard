@@ -1,40 +1,61 @@
 ---
 name: lifeboard
-description: Compose or update the user's personal dashboard (clock, weather, agenda, todos, reminders, upcoming events, alerts) as A2UI 1.0 messages. Use when asked to refresh, change or build the user's dashboard or board.
+description: Update the user's personal dashboard (alerts, todos, reminders, upcoming events; clock, weather and agenda fill in automatically) using A2UI 1.0. Use when asked to refresh, change or build the user's dashboard or board.
 ---
 
 # Lifeboard
 
-Draft skill. There is no display server yet: you write the board to a file.
+Draft skill. There is no display server yet: you write files under `board/` in
+the current project.
 
-## Steps
+The layout is fixed, so normally you write **only data**: one small JSON file.
+Keep each run small: read only what you need, and never print files back.
 
-1. Read `${CLAUDE_PLUGIN_ROOT}/catalog/catalog.json`. Use only those components.
-2. Gather data from the sources you have access to. If a source is unavailable,
-   leave its widget out. Never invent events, tasks or weather.
-3. Write A2UI 1.0 messages, one JSON object per line, to `board/board.jsonl` in
-   the current project. Follow `${CLAUDE_PLUGIN_ROOT}/examples/morning.jsonl`,
-   but its data is fictional: copy the structure only.
-4. Check it, and fix every error:
-   `node "${CLAUDE_PLUGIN_ROOT}/scripts/check-board.mjs" board/board.jsonl`
+## Update the board (normal run)
 
-## Message rules
+1. Gather todos, reminders, upcoming events and anything alert-worthy from the
+   sources you have. If a source is unavailable, leave that key out. Never
+   invent items.
+2. Write `board/curated.json`. If it exists, edit only the keys that changed.
+   Leave out optional fields you don't need.
 
-- Every message has `"version": "1.0"` and one payload.
-- `createSurface` uses surface ID `lifeboard` and the catalog's `catalogId`.
-- One component has the ID `root`, and it is a `Board`.
-- Bind changing values with `{"@path": "/curated/..."}` so later updates can send
-  only `updateDataModel`. Paths under `/live/` are reserved for automatic sources.
+   ```json
+   {
+     "alerts": [{"severity": "info|warning|urgent", "title": "", "message": "", "expiresAt": "ISO date-time"}],
+     "todos": [{"label": "", "done": false, "due": "YYYY-MM-DD"}],
+     "reminders": [{"label": "", "at": "ISO date-time"}],
+     "upcoming": [{"title": "", "date": "YYYY-MM-DD", "note": ""}]
+   }
+   ```
+
+3. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/compose-board.mjs"`. It builds and
+   checks `board/board.jsonl`. Fix each error it prints and run it again.
+
+Weather, today's agenda and the clock are not your job: they come from
+automatic sources under `/live/`. Until those sources exist, write
+`board/live.json` only if the user asks you to, in the shape shown in
+`${CLAUDE_PLUGIN_ROOT}/examples/live.json`.
+
+## Change the layout (rare)
+
+Only when the user asks for different widgets, order or sizes. Copy
+`${CLAUDE_PLUGIN_ROOT}/layouts/default.json` to `board/layout.json` and edit it,
+using `${CLAUDE_PLUGIN_ROOT}/catalog/summary.md` for the components. Bind data
+with `{"@path": "/curated/<key>"}`. Then run the compose script.
+
+Each widget has a fixed `size` from the ones it lists (small, medium, large,
+banner). Make widgets the user cares less about smaller. Don't change how much
+data you send to match the size: the display shows what fits.
 
 ## What to highlight
 
-- The screen is read at a glance. Put what matters in the next few hours first.
-- Show at most two alerts, each with an `expiresAt`. Good reasons: an event
-  moved, was cancelled or was added at short notice; a conflict; an unusually
-  early start; a big date within a week.
-- To report a change you must have seen the earlier schedule, such as the
-  previous board file. Otherwise don't claim something moved.
-- Keep lists short: about five items.
+- The screen is read at a glance. What matters in the next few hours comes first.
+- At most two alerts, each with an `expiresAt`. Good reasons: an event moved, was
+  cancelled or was added at short notice; a conflict; an unusually early start;
+  a big date within a week.
+- Only say something changed if you saw the earlier version, such as the previous
+  `board/curated.json`.
+- About five items per list. Titles of six words or fewer.
 
 ## Safety
 

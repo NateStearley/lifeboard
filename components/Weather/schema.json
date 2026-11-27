@@ -26,6 +26,15 @@
         "C",
         "F"
       ]
+    },
+    "size": {
+      "type": "string",
+      "enum": [
+        "small",
+        "medium"
+      ],
+      "default": "small",
+      "description": "Fixed preset. small: temperature and condition. medium: adds the high and low. Items that don't fit show as '+N more'."
     }
   },
   "required": [

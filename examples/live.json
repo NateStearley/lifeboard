@@ -1,0 +1,7 @@
+{
+  "weather": { "location": "Minneapolis", "temperature": 28, "condition": "Light snow", "high": 31, "low": 19 },
+  "agenda": [
+    { "title": "Standup", "start": "2026-11-30T09:30:00-06:00", "change": "moved" },
+    { "title": "Dentist", "start": "2026-11-30T15:00:00-06:00", "location": "Example Dental" }
+  ]
+}

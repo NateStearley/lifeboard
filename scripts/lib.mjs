@@ -70,7 +70,10 @@ function fields(schema) {
   const required = new Set(schema.required ?? []);
   return Object.entries(schema.properties ?? {})
     .filter(([key]) => key !== "component")
-    .map(([key, value]) => `${key}${required.has(key) ? "*" : ""}: ${describe(value)}`)
+    .map(([key, value]) => {
+      const fallback = value.default !== undefined && !value.enum ? ` (default ${value.default})` : "";
+      return `${key}${required.has(key) ? "*" : ""}: ${describe(value)}${fallback}`;
+    })
     .join(", ");
 }
 
@@ -87,11 +90,54 @@ export function catalogSummary(catalog = buildCatalog()) {
 
 // --- Board composition: fixed layout + data, so the agent only writes data ---
 
+// --- Alerts worked out by code, so they cost no agent tokens ---
+
+const WET = {
+  thunderstorm: ["warning", "Storms today"],
+  sleet: ["warning", "Sleet today"],
+  snow: ["warning", "Snow today"],
+  "heavy-rain": ["warning", "Heavy rain today"],
+  rain: ["info", "Rain today"],
+  drizzle: ["info", "Drizzle today"],
+};
+const MIN_CHANCE = 40;
+const hourLabel = (hour) => `${hour % 12 || 12} ${hour % 24 < 12 ? "am" : "pm"}`;
+
+// Rain, snow or storms in the rest of today's hourly forecast. Hours with a
+// known chance below MIN_CHANCE percent are ignored.
+export function weatherAlerts(weather) {
+  const hourly = Array.isArray(weather?.hourly) ? weather.hourly : [];
+  const today = hourly[0]?.time?.slice(0, 10);
+  const wet = hourly.filter((hour) => hour.time?.startsWith(today) && WET[hour.icon] && (hour.precipitation ?? 100) >= MIN_CHANCE);
+  if (!wet.length) return [];
+  const worst = Object.keys(WET).find((icon) => wet.some((hour) => hour.icon === icon));
+  const [severity, title] = WET[worst];
+  const start = Number(wet[0].time.slice(11, 13));
+  const end = Number(wet.at(-1).time.slice(11, 13)) + 1;
+  const span = end - start === 1 ? `Around ${hourLabel(start)}` : `From ${hourLabel(start)} to ${hourLabel(end)}`;
+  const chances = wet.map((hour) => hour.precipitation).filter((chance) => chance !== undefined);
+  return [{
+    severity,
+    title,
+    message: chances.length ? `${span}, up to ${Math.max(...chances)}% chance.` : `${span}.`,
+    expiresAt: new Date(Date.parse(wet.at(-1).time) + 3_600_000).toISOString(),
+  }];
+}
+
+const RANK = { urgent: 0, warning: 1, info: 2 };
+
+// Agent alerts and code alerts in one list, most severe first (stable, so the
+// agent's come first on a tie). The display shows as many as fit.
+export function mergeAlerts(...lists) {
+  return lists.flat().sort((a, b) => (RANK[a?.severity] ?? 3) - (RANK[b?.severity] ?? 3));
+}
+
 export function composeBoard(components, live = {}, curated = {}) {
   const message = (body) => ({ version: "1.0", ...body });
+  const alerts = mergeAlerts(curated.alerts ?? [], weatherAlerts(live.weather));
   return [
     message({ createSurface: { surfaceId: SURFACE_ID, catalogId: CATALOG_ID } }),
-    message({ updateDataModel: { surfaceId: SURFACE_ID, value: { live, curated } } }),
+    message({ updateDataModel: { surfaceId: SURFACE_ID, value: { live, curated, alerts } } }),
     message({ updateComponents: { surfaceId: SURFACE_ID, components } }),
   ];
 }
@@ -142,10 +188,43 @@ function checkValue(value, schema, label, errors) {
     value.forEach((item, index) => checkItem(item, list.items, `${label}[${index}]`, errors));
     return;
   }
-  if (schema.enum && !schema.enum.includes(value)) return errors.push(`${label}: must be one of ${schema.enum.join(", ")}`);
+  const allowed = schema.enum ?? schema.oneOf?.find((option) => option.enum)?.enum;
+  if (allowed && !allowed.includes(value)) return errors.push(`${label}: must be one of ${allowed.join(", ")}`);
   const ref = schema.$ref?.split("/").pop();
   const expected = { DynamicString: "string", DynamicNumber: "number", DynamicBoolean: "boolean" }[ref];
   if (expected && typeof value !== expected) errors.push(`${label}: must be a ${expected}`);
+}
+
+// --- Screen layout: one screen, no scrolling ---
+
+export const GRID = { columns: 4, rows: 3 };
+export const SIZE_CELLS = { small: [1, 1], medium: [2, 1], large: [2, 2], banner: [4, 1] };
+
+// Places widgets the way the display will (CSS grid, dense auto-flow): each one
+// goes in the first free spot, reading row by row. Returns what didn't fit.
+export function placeBoard(widgets, catalog = buildCatalog()) {
+  const used = Array.from({ length: GRID.rows }, () => Array(GRID.columns).fill(false));
+  const free = (row, col, width, height) =>
+    used.slice(row, row + height).every((cells) => cells.slice(col, col + width).every((cell) => !cell));
+  const placed = [];
+  const overflow = [];
+  for (const widget of widgets) {
+    const size = widget.size ?? catalog.components[widget.component]?.properties?.size?.default ?? "small";
+    const [width, height] = SIZE_CELLS[size] ?? SIZE_CELLS.small;
+    let spot;
+    for (let row = 0; !spot && row + height <= GRID.rows; row++) {
+      for (let col = 0; !spot && col + width <= GRID.columns; col++) {
+        if (free(row, col, width, height)) spot = { row, col };
+      }
+    }
+    if (!spot) {
+      overflow.push(widget.id);
+      continue;
+    }
+    for (let row = spot.row; row < spot.row + height; row++) used[row].fill(true, spot.col, spot.col + width);
+    placed.push({ id: widget.id, size, ...spot, width, height });
+  }
+  return { placed, overflow };
 }
 
 // A quick check, NOT full A2UI or JSON Schema validation: envelope, component
@@ -202,5 +281,13 @@ export function checkMessages(messages, catalog = buildCatalog()) {
     }
   }
   if (created && !ids.has("root")) errors.push('no component has the id "root"');
+  const root = components.find(({ component }) => component.id === "root")?.component;
+  if (root?.component === "Board" && Array.isArray(root.children)) {
+    const byId = new Map(components.map(({ component }) => [component.id, component]));
+    const widgets = root.children.map((id) => byId.get(id)).filter(Boolean);
+    for (const id of placeBoard(widgets, catalog).overflow) {
+      errors.push(`board is full: "${id}" does not fit. The screen holds ${GRID.columns} by ${GRID.rows} cells; make a widget smaller or remove one.`);
+    }
+  }
   return errors;
 }

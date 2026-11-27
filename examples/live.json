@@ -1,7 +1,57 @@
 {
-  "weather": { "location": "Minneapolis", "temperature": 28, "condition": "Light snow", "high": 31, "low": 19 },
+  "weather": {
+    "location": "Minneapolis",
+    "temperature": 28,
+    "icon": "snow",
+    "condition": "Light snow",
+    "high": 31,
+    "low": 19,
+    "hourly": [
+      {
+        "time": "2026-11-30T09:00:00-06:00",
+        "temperature": 28,
+        "icon": "snow",
+        "precipitation": 70
+      },
+      {
+        "time": "2026-11-30T10:00:00-06:00",
+        "temperature": 29,
+        "icon": "snow",
+        "precipitation": 60
+      },
+      {
+        "time": "2026-11-30T11:00:00-06:00",
+        "temperature": 30,
+        "icon": "cloudy",
+        "precipitation": 30
+      },
+      {
+        "time": "2026-11-30T12:00:00-06:00",
+        "temperature": 31,
+        "icon": "cloudy"
+      },
+      {
+        "time": "2026-11-30T13:00:00-06:00",
+        "temperature": 31,
+        "icon": "partly-cloudy"
+      },
+      {
+        "time": "2026-11-30T14:00:00-06:00",
+        "temperature": 30,
+        "icon": "clear"
+      }
+    ]
+  },
   "agenda": [
-    { "title": "Standup", "start": "2026-11-30T09:30:00-06:00", "change": "moved" },
-    { "title": "Dentist", "start": "2026-11-30T15:00:00-06:00", "location": "Example Dental" }
+    {
+      "title": "Standup",
+      "start": "2026-11-30T09:30:00-06:00",
+      "change": "moved"
+    },
+    {
+      "title": "Dentist",
+      "start": "2026-11-30T15:00:00-06:00",
+      "location": "Example Dental"
+    }
   ]
 }

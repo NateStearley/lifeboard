@@ -19,8 +19,8 @@ it from a scheduled or unattended run.
    - External `$ref`s only point into `common_types.json`.
    - Write a one-sentence `description` saying when to use it. It goes into the
      summary every agent run reads, so keep it short.
-   - Add a `size` property: an `enum` of the presets it supports (small 1x1,
-     medium 2x1, large 2x2, banner 4x1), a `default`, and a `description` of
+   - Add a `size` property: an `enum` of the presets it supports (small 1 cell,
+     medium 2 wide, large 2 by 2, banner a full row), a `default`, and a `description` of
      what each size shows. Only offer sizes that would look different.
 3. Create `components/<Name>/example.json` with fictional data.
 4. To show it on the default board, add it to `layouts/default.json`, binding

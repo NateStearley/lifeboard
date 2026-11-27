@@ -40,10 +40,11 @@ claude --plugin-dir .
 ```
 components/<Name>/   schema.json and example.json, one folder per component
 catalog/             generated catalog and summary (npm run build)
-layouts/             the default board layout
+layouts/             board layouts (default and big-clock)
 examples/            sample data and the board composed from it (fictional)
 skills/              lifeboard (curate) and add-component (extend)
 scripts/             catalog builder, board composer and board check
+display/             display logic, starting with alert cycling
 docs/                research and architecture
 .claude-plugin/      plugin and marketplace manifests
 ```

@@ -1,6 +1,6 @@
 {
   "type": "object",
-  "description": "Root grid: 4 equal columns of square cells. Sizes: small 1x1, medium 2x1, large 2x2, banner 4x1. Widgets fill in reading order and gaps close automatically; narrow screens use 2 columns.",
+  "description": "Root grid filling one screen with no scrolling: 4 columns by 3 rows. Cells per size: small 1, medium 2 (wide), large 4 (2 by 2), banner 4 (full row). Widgets fill in reading order and keep their place.",
   "properties": {
     "component": {
       "const": "Board"

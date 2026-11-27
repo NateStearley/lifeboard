@@ -32,20 +32,28 @@ Keep each run small: read only what you need, and never print files back.
    checks `board/board.jsonl`. Fix each error it prints and run it again.
 
 Weather, today's agenda and the clock are not your job: they come from
-automatic sources under `/live/`. Until those sources exist, write
+automatic sources under `/live/`. Rain and snow alerts are also added
+automatically from the hourly forecast, so don't write weather alerts. Until those sources exist, write
 `board/live.json` only if the user asks you to, in the shape shown in
 `${CLAUDE_PLUGIN_ROOT}/examples/live.json`.
 
 ## Change the layout (rare)
 
-Only when the user asks for different widgets, order or sizes. Copy
-`${CLAUDE_PLUGIN_ROOT}/layouts/default.json` to `board/layout.json` and edit it,
+Only when the user asks for different widgets, order or sizes. Start from a
+layout in `${CLAUDE_PLUGIN_ROOT}/layouts/`: `default.json` (agenda first) or
+`big-clock.json` (large analog clock and hourly weather). Copy it to
+`board/layout.json` and edit it,
 using `${CLAUDE_PLUGIN_ROOT}/catalog/summary.md` for the components. Bind data
 with `{"@path": "/curated/<key>"}`. Then run the compose script.
 
 Each widget has a fixed `size` from the ones it lists (small, medium, large,
-banner). Make widgets the user cares less about smaller. Don't change how much
-data you send to match the size: the display shows what fits.
+banner). The board is one screen of 12 cells (small 1, medium 2, large 4,
+banner 4), and the compose script rejects a layout that doesn't fit. Make
+widgets the user cares less about smaller. Don't change how much data you send
+to match the size: the display shows what fits.
+
+The screen is read from across a room, so keep text short: titles of four words
+or fewer, alert messages of one short sentence.
 
 ## What to highlight
 
@@ -55,7 +63,7 @@ data you send to match the size: the display shows what fits.
   a big date within a week.
 - Only say something changed if you saw the earlier version, such as the previous
   `board/curated.json`.
-- About five items per list. Titles of six words or fewer.
+- About five items per list.
 
 ## Safety
 

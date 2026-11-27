@@ -45,8 +45,8 @@
         "medium",
         "large"
       ],
-      "default": "medium",
-      "description": "Fixed preset. small: next one with its countdown. medium: next three. large: about six. Items that don't fit show as '+N more'."
+      "default": "small",
+      "description": "Fixed preset. small: next one with a large countdown. medium: next three. large: about eight. Text is sized to read across a room; items that don't fit show as '+N more'."
     }
   },
   "required": [

@@ -58,7 +58,7 @@
         "large"
       ],
       "default": "large",
-      "description": "Fixed preset. small: next event and a count. medium: next three. large: the whole day. Items that don't fit show as '+N more'."
+      "description": "Fixed preset. small: next event and a count. medium: next three. large: about eight. Text is sized to read across a room; items that don't fit show as '+N more'."
     }
   },
   "required": [

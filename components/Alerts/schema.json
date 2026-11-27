@@ -1,6 +1,6 @@
 {
   "type": "object",
-  "description": "Things that need attention, such as a schedule change or a big event. At most two. The display hides expired alerts, and the widget when it is empty.",
+  "description": "Things that need attention, most important first, cycling slowly when there are more than fit. The agent adds schedule changes and big events; code adds rain or snow expected today.",
   "properties": {
     "component": {
       "const": "Alerts"
@@ -9,7 +9,6 @@
       "oneOf": [
         {
           "type": "array",
-          "maxItems": 2,
           "items": {
             "type": "object",
             "properties": {
@@ -47,10 +46,18 @@
     "size": {
       "type": "string",
       "enum": [
+        "medium",
         "banner"
       ],
-      "default": "banner",
-      "description": "Fixed preset. banner: full width. Items that don't fit show as '+N more'."
+      "default": "medium",
+      "description": "Fixed preset. medium: one alert at a time. banner: two side by side. When there are more, the widget cycles through them, cross-fading every cycleSeconds. Text is sized to read across a room."
+    },
+    "cycleSeconds": {
+      "type": "integer",
+      "minimum": 5,
+      "maximum": 60,
+      "default": 10,
+      "description": "How long each alert, or pair on a banner, stays before the next one fades in."
     }
   },
   "required": [

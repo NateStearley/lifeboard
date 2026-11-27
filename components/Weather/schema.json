@@ -1,6 +1,6 @@
 {
   "type": "object",
-  "description": "Current conditions and today's range.",
+  "description": "Current conditions with an icon; the large size adds an hourly forecast. Filled by the weather source.",
   "properties": {
     "component": {
       "const": "Weather"
@@ -11,14 +11,40 @@
     "temperature": {
       "$ref": "common_types.json#/$defs/DynamicNumber"
     },
+    "icon": {
+      "description": "Condition code. The display maps it to an icon, so the icon set can change without touching data.",
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "clear",
+            "clear-night",
+            "partly-cloudy",
+            "partly-cloudy-night",
+            "cloudy",
+            "fog",
+            "drizzle",
+            "rain",
+            "heavy-rain",
+            "thunderstorm",
+            "snow",
+            "sleet",
+            "wind"
+          ]
+        },
+        {
+          "$ref": "common_types.json#/$defs/DataBinding"
+        }
+      ]
+    },
+    "condition": {
+      "$ref": "common_types.json#/$defs/DynamicString"
+    },
     "high": {
       "$ref": "common_types.json#/$defs/DynamicNumber"
     },
     "low": {
       "$ref": "common_types.json#/$defs/DynamicNumber"
-    },
-    "condition": {
-      "$ref": "common_types.json#/$defs/DynamicString"
     },
     "unit": {
       "type": "string",
@@ -27,14 +53,69 @@
         "F"
       ]
     },
+    "hourly": {
+      "oneOf": [
+        {
+          "type": "array",
+          "maxItems": 24,
+          "items": {
+            "type": "object",
+            "properties": {
+              "time": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "temperature": {
+                "type": "number"
+              },
+              "icon": {
+                "type": "string",
+                "enum": [
+                  "clear",
+                  "clear-night",
+                  "partly-cloudy",
+                  "partly-cloudy-night",
+                  "cloudy",
+                  "fog",
+                  "drizzle",
+                  "rain",
+                  "heavy-rain",
+                  "thunderstorm",
+                  "snow",
+                  "sleet",
+                  "wind"
+                ]
+              },
+              "precipitation": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100,
+                "description": "Chance, in percent."
+              }
+            },
+            "required": [
+              "time",
+              "temperature",
+              "icon"
+            ],
+            "additionalProperties": false
+          },
+          "description": "The rest of today, hour by hour. The large size shows the next six."
+        },
+        {
+          "$ref": "common_types.json#/$defs/DataBinding"
+        }
+      ]
+    },
     "size": {
       "type": "string",
       "enum": [
         "small",
-        "medium"
+        "medium",
+        "large"
       ],
       "default": "small",
-      "description": "Fixed preset. small: temperature and condition. medium: adds the high and low. Items that don't fit show as '+N more'."
+      "description": "Fixed preset. small: icon and temperature. medium: adds the condition, high and low, and location. large: location and current conditions, then the next six hours with icons. Text is sized to read across a room; items that don't fit show as '+N more'."
     }
   },
   "required": [

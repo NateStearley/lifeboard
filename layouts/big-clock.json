@@ -1,0 +1,7 @@
+[
+  {"id": "root", "component": "Board", "children": ["clock", "weather", "agenda", "alerts"]},
+  {"id": "clock", "component": "Clock", "size": "large", "hour12": true},
+  {"id": "weather", "component": "Weather", "size": "large", "unit": "F", "location": {"@path": "/live/weather/location"}, "temperature": {"@path": "/live/weather/temperature"}, "icon": {"@path": "/live/weather/icon"}, "condition": {"@path": "/live/weather/condition"}, "high": {"@path": "/live/weather/high"}, "low": {"@path": "/live/weather/low"}, "hourly": {"@path": "/live/weather/hourly"}},
+  {"id": "agenda", "component": "Agenda", "size": "medium", "title": "Today", "events": {"@path": "/live/agenda"}},
+  {"id": "alerts", "component": "Alerts", "size": "medium", "items": {"@path": "/alerts"}}
+]

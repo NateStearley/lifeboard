@@ -1,6 +1,6 @@
 {
   "type": "object",
-  "description": "Current time and date. The display ticks it; no agent updates needed.",
+  "description": "Current time and date, digital or (large size) analog. The display ticks it; no agent updates needed.",
   "properties": {
     "component": {
       "const": "Clock"
@@ -19,10 +19,11 @@
       "type": "string",
       "enum": [
         "small",
-        "medium"
+        "medium",
+        "large"
       ],
       "default": "small",
-      "description": "Fixed preset. small: time and short date. medium: time and full date. Items that don't fit show as '+N more'."
+      "description": "Fixed preset. small: large digital time and short date. medium: digital time and full date. large: an analog clock face with the date below. Text is sized to read across a room; items that don't fit show as '+N more'."
     }
   },
   "required": [

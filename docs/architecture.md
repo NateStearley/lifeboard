@@ -37,30 +37,89 @@ have its own owner.
 If the agent never runs again, the clock and the sources keep working and the
 last curated content stays up. The display should show how old that content is.
 
+## Display design
+
+The board is made for a TV or monitor in a living room, read in a few seconds
+from across the room.
+
+- **One screen, no scrolling.** The board always fills the screen exactly.
+- **Big text.** Body text is at least 1/27 of the screen height (40 px at
+  1080p), sized in viewport units so a 4K screen looks the same. Times,
+  temperatures and countdowns are about three times that.
+- **Dark by default.** Light text on a near-black background is easier on the
+  eyes in a dim room. A light theme can come later.
+- **High contrast, no thin type.** Regular and medium weights only, and no
+  pale-grey-on-grey text.
+- **One line per item.** Long titles are cut short with an ellipsis rather than
+  wrapping.
+- **Colour means "look here".** Amber marks changes and alerts. Everything else
+  is neutral.
+- **Safe margins.** About 5% padding at the edges, because some TVs crop them.
+- **Widgets never move.** People learn where things are. An empty widget shows a
+  quiet message such as "All clear" instead of disappearing.
+- **Alerts cycle slowly.** When there are more alerts than fit, the widget shows
+  one at a time (two on a banner), cross-fading every 10 seconds by default
+  (`cycleSeconds`, 5 to 60), with small dots showing how many there are. The
+  page comes from the clock, so several screens stay in step and a reload
+  doesn't restart the cycle. With reduced motion turned on, alerts switch
+  without fading. The rule is in `display/alerts.mjs`.
+- **Show freshness.** A small "Updated 6:02" line says how old the curated
+  content is.
+
 ## Widget sizes
 
-The board is a grid of 4 equal columns with square cells; narrow screens use 2.
-Each widget takes one fixed preset size, set by `size` in the layout:
+The grid is 4 columns by 3 rows, so 12 cells. At 1080p a cell is about 480 by
+360 pixels. Each widget takes one fixed preset size, set by `size` in the layout:
 
-| Size | Cells | Shows |
+| Size | Cells | Shows at large text |
 | --- | --- | --- |
-| small | 1 × 1 | One number or the next item |
-| medium | 2 × 1 | About three items |
-| large | 2 × 2 | A full list |
-| banner | 4 × 1 | Alerts only |
+| small | 1 × 1 | One big number, or about three short lines |
+| medium | 2 × 1 | About three items with details |
+| large | 2 × 2 | About eight items |
+| banner | 4 × 1 | A full row; alerts only |
 
 | Component | Sizes (default in bold) |
 | --- | --- |
-| Clock, Weather | **small**, medium |
+| Clock | **small**, medium, large (analog face) |
+| Weather | **small**, medium, large (location and next six hours) |
 | Agenda | small, medium, **large** |
-| TodoList, UpcomingEvents | small, **medium**, large |
-| Reminders | small, **medium** |
-| Alerts | **banner** |
+| TodoList | small, **medium**, large |
+| UpcomingEvents | **small**, medium, large |
+| Reminders | **small**, medium |
+| Alerts | **medium** (one at a time), banner (two at a time); both cycle |
+
+Two layouts ship, and each uses all 12 cells:
+
+- `layouts/default.json`: a large agenda, small clock and weather, medium alerts
+  and todos, and small upcoming events and reminders.
+- `layouts/big-clock.json`: a large analog clock, large hourly weather, and a
+  medium agenda and alerts.
+
+### Weather icons
+
+Weather data carries a condition code, not an icon name: `clear`,
+`clear-night`, `partly-cloudy`, `partly-cloudy-night`, `cloudy`, `fog`,
+`drizzle`, `rain`, `heavy-rain`, `thunderstorm`, `snow`, `sleet` or `wind`. The
+display maps each code to an icon, so the icon set can change without touching
+data or the agent. The set is picked in the renderer spike; it needs bold,
+simple shapes that read from across a room.
+
+### Automatic alerts
+
+Some alerts are worked out by code, costing no tokens. The weather source's
+hourly forecast becomes a "Rain today", "Snow today" or similar alert when rain,
+snow, sleet or storms are expected later today. Hours with a stated chance below
+40% are ignored. Snow, sleet, heavy rain and storms are warnings; rain and
+drizzle are information. The alert expires when the last wet hour ends.
+
+The board's `/alerts` list combines these with the agent's alerts, most severe
+first. On a tie, the agent's come first. The widget shows as many as fit.
 
 Rules:
 
-- Widgets fill the grid in reading order, and the display closes gaps. The agent
-  never handles positions.
+- Widgets fill the grid in reading order. The agent never handles positions.
+- A layout that needs more than 12 cells is rejected, and the error says which
+  widget didn't fit. To fit more, make widgets smaller.
 - What each size shows is fixed by its design. If items don't fit, the display
   shows "+N more", so the agent sends the same data whatever the size.
 - Size is a layout setting. Changing it is a rare layout edit, not part of a
@@ -77,6 +136,7 @@ cost more than input, so the agent's output matters most.
 | Short reference | The agent reads `catalog/summary.md`, generated from the full schema, and only when changing the layout. | Done |
 | Code fetches, agent curates | Clock, weather and today's agenda never pass through the model. | Planned (step 4) |
 | Code finds changes | Moved or cancelled events come from comparing calendar snapshots. The agent gets a short list of changes, not the whole calendar. | Planned (step 5) |
+| Code writes routine alerts | Rain and snow alerts come from the hourly forecast. | Done |
 | Partial updates | A tool that replaces one key, such as `/curated/todos`, instead of the whole file. | Planned (step 3) |
 | Skip quiet runs | A cheap check skips the agent when no source has changed. | Planned |
 | Small, cached model | Routine runs use Haiku. Stable instructions come first so prompt caching covers them. | Planned |
@@ -86,7 +146,7 @@ per token):
 
 | What the agent handles | Before | Now |
 | --- | --- | --- |
-| Component reference it reads | `catalog.json`, 11.5 KB | `summary.md`, 1.8 KB |
+| Component reference it reads | `catalog.json`, 14.6 KB | `summary.md`, 2.3 KB |
 | What it writes per run | Full A2UI board, 1.9 KB | `curated.json`, 0.5 KB |
 
 ## Decisions

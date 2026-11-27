@@ -66,7 +66,7 @@
             "large"
           ],
           "default": "large",
-          "description": "Fixed preset. small: next event and a count. medium: next three. large: the whole day. Items that don't fit show as '+N more'."
+          "description": "Fixed preset. small: next event and a count. medium: next three. large: about eight. Text is sized to read across a room; items that don't fit show as '+N more'."
         }
       },
       "required": [
@@ -76,7 +76,7 @@
     },
     "Alerts": {
       "type": "object",
-      "description": "Things that need attention, such as a schedule change or a big event. At most two. The display hides expired alerts, and the widget when it is empty.",
+      "description": "Things that need attention, most important first, cycling slowly when there are more than fit. The agent adds schedule changes and big events; code adds rain or snow expected today.",
       "properties": {
         "component": {
           "const": "Alerts"
@@ -85,7 +85,6 @@
           "oneOf": [
             {
               "type": "array",
-              "maxItems": 2,
               "items": {
                 "type": "object",
                 "properties": {
@@ -123,10 +122,18 @@
         "size": {
           "type": "string",
           "enum": [
+            "medium",
             "banner"
           ],
-          "default": "banner",
-          "description": "Fixed preset. banner: full width. Items that don't fit show as '+N more'."
+          "default": "medium",
+          "description": "Fixed preset. medium: one alert at a time. banner: two side by side. When there are more, the widget cycles through them, cross-fading every cycleSeconds. Text is sized to read across a room."
+        },
+        "cycleSeconds": {
+          "type": "integer",
+          "minimum": 5,
+          "maximum": 60,
+          "default": 10,
+          "description": "How long each alert, or pair on a banner, stays before the next one fades in."
         }
       },
       "required": [
@@ -136,7 +143,7 @@
     },
     "Board": {
       "type": "object",
-      "description": "Root grid: 4 equal columns of square cells. Sizes: small 1x1, medium 2x1, large 2x2, banner 4x1. Widgets fill in reading order and gaps close automatically; narrow screens use 2 columns.",
+      "description": "Root grid filling one screen with no scrolling: 4 columns by 3 rows. Cells per size: small 1, medium 2 (wide), large 4 (2 by 2), banner 4 (full row). Widgets fill in reading order and keep their place.",
       "properties": {
         "component": {
           "const": "Board"
@@ -152,7 +159,7 @@
     },
     "Clock": {
       "type": "object",
-      "description": "Current time and date. The display ticks it; no agent updates needed.",
+      "description": "Current time and date, digital or (large size) analog. The display ticks it; no agent updates needed.",
       "properties": {
         "component": {
           "const": "Clock"
@@ -171,10 +178,11 @@
           "type": "string",
           "enum": [
             "small",
-            "medium"
+            "medium",
+            "large"
           ],
           "default": "small",
-          "description": "Fixed preset. small: time and short date. medium: time and full date. Items that don't fit show as '+N more'."
+          "description": "Fixed preset. small: large digital time and short date. medium: digital time and full date. large: an analog clock face with the date below. Text is sized to read across a room; items that don't fit show as '+N more'."
         }
       },
       "required": [
@@ -223,8 +231,8 @@
             "small",
             "medium"
           ],
-          "default": "medium",
-          "description": "Fixed preset. small: next one and a count. medium: next three. Items that don't fit show as '+N more'."
+          "default": "small",
+          "description": "Fixed preset. small: next one and a count. medium: next three with times. Text is sized to read across a room; items that don't fit show as '+N more'."
         }
       },
       "required": [
@@ -280,7 +288,7 @@
             "large"
           ],
           "default": "medium",
-          "description": "Fixed preset. small: top two. medium: top three with due dates. large: about eight. Items that don't fit show as '+N more'."
+          "description": "Fixed preset. small: top three. medium: top three with due dates. large: about eight. Text is sized to read across a room; items that don't fit show as '+N more'."
         }
       },
       "required": [
@@ -335,8 +343,8 @@
             "medium",
             "large"
           ],
-          "default": "medium",
-          "description": "Fixed preset. small: next one with its countdown. medium: next three. large: about six. Items that don't fit show as '+N more'."
+          "default": "small",
+          "description": "Fixed preset. small: next one with a large countdown. medium: next three. large: about eight. Text is sized to read across a room; items that don't fit show as '+N more'."
         }
       },
       "required": [
@@ -346,7 +354,7 @@
     },
     "Weather": {
       "type": "object",
-      "description": "Current conditions and today's range.",
+      "description": "Current conditions with an icon; the large size adds an hourly forecast. Filled by the weather source.",
       "properties": {
         "component": {
           "const": "Weather"
@@ -357,14 +365,40 @@
         "temperature": {
           "$ref": "common_types.json#/$defs/DynamicNumber"
         },
+        "icon": {
+          "description": "Condition code. The display maps it to an icon, so the icon set can change without touching data.",
+          "oneOf": [
+            {
+              "type": "string",
+              "enum": [
+                "clear",
+                "clear-night",
+                "partly-cloudy",
+                "partly-cloudy-night",
+                "cloudy",
+                "fog",
+                "drizzle",
+                "rain",
+                "heavy-rain",
+                "thunderstorm",
+                "snow",
+                "sleet",
+                "wind"
+              ]
+            },
+            {
+              "$ref": "common_types.json#/$defs/DataBinding"
+            }
+          ]
+        },
+        "condition": {
+          "$ref": "common_types.json#/$defs/DynamicString"
+        },
         "high": {
           "$ref": "common_types.json#/$defs/DynamicNumber"
         },
         "low": {
           "$ref": "common_types.json#/$defs/DynamicNumber"
-        },
-        "condition": {
-          "$ref": "common_types.json#/$defs/DynamicString"
         },
         "unit": {
           "type": "string",
@@ -373,14 +407,69 @@
             "F"
           ]
         },
+        "hourly": {
+          "oneOf": [
+            {
+              "type": "array",
+              "maxItems": 24,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "time": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "temperature": {
+                    "type": "number"
+                  },
+                  "icon": {
+                    "type": "string",
+                    "enum": [
+                      "clear",
+                      "clear-night",
+                      "partly-cloudy",
+                      "partly-cloudy-night",
+                      "cloudy",
+                      "fog",
+                      "drizzle",
+                      "rain",
+                      "heavy-rain",
+                      "thunderstorm",
+                      "snow",
+                      "sleet",
+                      "wind"
+                    ]
+                  },
+                  "precipitation": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100,
+                    "description": "Chance, in percent."
+                  }
+                },
+                "required": [
+                  "time",
+                  "temperature",
+                  "icon"
+                ],
+                "additionalProperties": false
+              },
+              "description": "The rest of today, hour by hour. The large size shows the next six."
+            },
+            {
+              "$ref": "common_types.json#/$defs/DataBinding"
+            }
+          ]
+        },
         "size": {
           "type": "string",
           "enum": [
             "small",
-            "medium"
+            "medium",
+            "large"
           ],
           "default": "small",
-          "description": "Fixed preset. small: temperature and condition. medium: adds the high and low. Items that don't fit show as '+N more'."
+          "description": "Fixed preset. small: icon and temperature. medium: adds the condition, high and low, and location. large: location and current conditions, then the next six hours with icons. Text is sized to read across a room; items that don't fit show as '+N more'."
         }
       },
       "required": [

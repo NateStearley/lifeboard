@@ -46,7 +46,7 @@
         "large"
       ],
       "default": "medium",
-      "description": "Fixed preset. small: top two. medium: top three with due dates. large: about eight. Items that don't fit show as '+N more'."
+      "description": "Fixed preset. small: top three. medium: top three with due dates. large: about eight. Text is sized to read across a room; items that don't fit show as '+N more'."
     }
   },
   "required": [

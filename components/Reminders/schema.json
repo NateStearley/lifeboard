@@ -40,8 +40,8 @@
         "small",
         "medium"
       ],
-      "default": "medium",
-      "description": "Fixed preset. small: next one and a count. medium: next three. Items that don't fit show as '+N more'."
+      "default": "small",
+      "description": "Fixed preset. small: next one and a count. medium: next three with times. Text is sized to read across a room; items that don't fit show as '+N more'."
     }
   },
   "required": [

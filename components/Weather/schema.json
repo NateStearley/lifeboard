@@ -115,7 +115,7 @@
         "large"
       ],
       "default": "small",
-      "description": "Fixed preset. small: icon and temperature. medium: adds the condition, high and low, and location. large: location and current conditions, then the next six hours with icons. Text is sized to read across a room; items that don't fit show as '+N more'."
+      "description": "Fixed preset. small: icon, temperature, condition, and today's high and low. medium: adds the location. large: location, current conditions and today's high and low, then the next six hours with icons. Text is sized to read across a room; items that don't fit show as '+N more'."
     }
   },
   "required": [

@@ -1,7 +1,8 @@
 # Proposed architecture
 
-Status: **proposal**. Only the catalog, the default layout, the compose and check
-scripts and the skill drafts exist today.
+Status: **proposal**. The catalog, layouts, compose and check scripts, skill
+drafts and a display that renders example boards exist today. See
+[spike-renderer.md](spike-renderer.md) for the display.
 
 ## Shape
 
@@ -43,11 +44,19 @@ The board is made for a TV or monitor in a living room, read in a few seconds
 from across the room.
 
 - **One screen, no scrolling.** The board always fills the screen exactly.
-- **Big text.** Body text is at least 1/27 of the screen height (40 px at
-  1080p), sized in viewport units so a 4K screen looks the same. Times,
-  temperatures and countdowns are about three times that.
-- **Dark by default.** Light text on a near-black background is easier on the
-  eyes in a dim room. A light theme can come later.
+- **Big text.** Body text is 40 px at 1080p. Sizes use one unit: a hundredth
+  of the height of the largest 16:9 area that fits the screen. A 4K screen looks
+  the same, and a wider or narrower screen gets wider or narrower widgets with
+  the same text. Times, temperatures and countdowns are about three times body
+  size, and the clock's time also shrinks to fit its widget, so it can never
+  run off the edge.
+- **Smallest supported screen: 1280 × 720.** Below that the board stays at
+  1280 × 720 and the page scrolls.
+- **Glass panels, dark by default.** After Apple's Liquid Glass: widgets are
+  frosted, translucent panels with a bright rim, over a dark, softly coloured
+  backdrop. Light text on a dark backdrop is easier on the eyes in a dim room.
+  Screens without blur support, or set to reduce transparency, get solid
+  panels.
 - **High contrast, no thin type.** Regular and medium weights only, and no
   pale-grey-on-grey text.
 - **One line per item.** Long titles are cut short with an ellipsis rather than
@@ -80,8 +89,8 @@ The grid is 4 columns by 3 rows, so 12 cells. At 1080p a cell is about 480 by
 
 | Component | Sizes (default in bold) |
 | --- | --- |
-| Clock | **small**, medium, large (analog face) |
-| Weather | **small**, medium, large (location and next six hours) |
+| Clock | **small**, medium, large (analog face: **glass**, roman, baton or gradient) |
+| Weather | **small**, medium, large (location and next six hours); every size shows today's high and low |
 | Agenda | small, medium, **large** |
 | TodoList | small, **medium**, large |
 | UpcomingEvents | **small**, medium, large |
@@ -157,7 +166,7 @@ per token):
 | 2 | The server is a separate long-running process | A headless run's MCP server exits with the run; the screen must not. |
 | 3 | A2UI 1.0 with our own catalog | Requested; declarative, so board updates carry no code. |
 | 4 | Our catalog includes its own `Board` layout | The agent only has to learn one catalog. |
-| 5 | TypeScript, web display | The A2UI web packages are TypeScript, and any tablet or old laptop can be the screen. |
+| 5 | React web display (JavaScript for now) | A2UI's React renderer supports 1.0, and any TV browser, tablet or old laptop can be the screen. TypeScript can come later. |
 | 6 | One folder per component | Adding a component never means editing a central file by hand. |
 
 ## Planned MCP tools
@@ -194,8 +203,8 @@ write code that the display then runs.
 
 | Step | Done when |
 | --- | --- |
-| 0. Scaffold (this commit) | Catalog builds, example board passes the local check |
-| 1. Renderer spike | The example board renders in a browser with one custom component, and we've settled 1.0 or 0.9.1 |
+| 0. Scaffold | Done: catalog builds, example board passes the local check |
+| 1. Renderer spike | Done: both example boards render through A2UI 1.0 in React ([notes](spike-renderer.md)) |
 | 2. Board server | Messages are checked with the official A2UI tooling, persisted, and pushed live |
 | 3. MCP tools | `claude -p` updates the screen using only the board tools, and we record tokens per run |
 | 4. Live sources | Weather and calendar refresh with no model call |
@@ -204,9 +213,8 @@ write code that the display then runs.
 
 ## Open questions
 
-1. **1.0 or 0.9.1?** The published Lit and React packages show no `./v1_0`
-   export (see [research.md](research.md)). Fallbacks: write a small renderer on
-   `@a2ui/web_core/v1_0`, or start on 0.9.x and migrate.
+1. ~~1.0 or 0.9.1?~~ Settled: 1.0. The React package's root supports it
+   ([spike notes](spike-renderer.md)).
 2. **Where does the screen live?** Wall tablet, Raspberry Pi, desktop window or
    phone changes hosting and access control.
 3. **Which data sources first?** Google Calendar is assumed. Are claude.ai

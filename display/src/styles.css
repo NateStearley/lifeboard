@@ -1,0 +1,189 @@
+/* Ten-foot design. Everything is sized in --u, one hundredth of the height of
+   the largest 16:9 area that fits the screen, so 1080p and 4K look the same,
+   wider or narrower screens just get wider or narrower widgets, and body text
+   is 40px at 1080p. Smallest supported screen: 1280 x 720. Below that the
+   board stays at 1280 x 720 and the page scrolls. */
+:root {
+  --min-w: 1280px;
+  --min-h: 720px;
+  --u: max(7.2px, min(1vh, 0.5625vw));
+
+  /* Glass panels over a dark, softly coloured backdrop (after Apple's
+     Liquid Glass), with high-contrast text on top. */
+  --bg: #07090f;
+  --glass: rgb(28 32 44 / 0.5);
+  --glass-edge: rgb(255 255 255 / 0.14);
+  --glass-shine: rgb(255 255 255 / 0.5);
+  --blur: blur(32px) saturate(170%);
+  --text: #f6f7fa;
+  --muted: #c2c6cf;
+  --faint: #959aa5;
+  --amber: #fcc97a;
+  --amber-glass: rgb(214 128 20 / 0.34);
+  --amber-text: #fff3df;
+  --blue: #93c2f2;
+  --blue-glass: rgb(40 110 200 / 0.32);
+  --blue-text: #eaf3fd;
+  --red-glass: rgb(200 40 40 / 0.36);
+  --red-text: #fdeeee;
+  --red: #f7c1c1;
+  --body: calc(3.7 * var(--u));
+  --title: calc(3 * var(--u));
+  --hero: calc(12 * var(--u));
+  --gap: calc(2 * var(--u));
+  --radius: calc(3.4 * var(--u));
+}
+html, body, #app { height: 100%; }
+body {
+  margin: 0;
+  background:
+    radial-gradient(60% 70% at 12% 18%, rgb(52 84 168 / 0.55), transparent 70%),
+    radial-gradient(55% 60% at 88% 30%, rgb(120 64 160 / 0.42), transparent 70%),
+    radial-gradient(70% 60% at 60% 100%, rgb(20 120 130 / 0.4), transparent 70%),
+    var(--bg);
+  background-attachment: fixed;
+  color: var(--text);
+  font-family: system-ui, -apple-system, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+  font-size: var(--body);
+  line-height: 1.3;
+  overflow: auto;
+  cursor: none;
+}
+.board {
+  box-sizing: border-box;
+  height: 100vh;
+  min-height: var(--min-h);
+  min-width: var(--min-w);
+  padding: calc(5 * var(--u)) calc(5 * var(--u)); /* TV overscan margin */
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-rows: repeat(3, minmax(0, 1fr));
+  grid-auto-flow: dense;
+  gap: var(--gap);
+}
+.widget {
+  container-type: size; /* lets text size itself to the widget (cqw, cqh) */
+  background: var(--glass);
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+  border-radius: var(--radius);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.22),
+    inset 0 0 0 1px var(--glass-edge),
+    0 calc(1.2 * var(--u)) calc(4 * var(--u)) rgb(0 0 0 / 0.35);
+  padding: calc(2.4 * var(--u)) calc(3 * var(--u));
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.3);
+}
+/* Specular rim: light catching the top-left and bottom-right edges. */
+.widget::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1.5px;
+  background: linear-gradient(135deg, var(--glass-shine), transparent 30%, transparent 70%, rgb(255 255 255 / 0.25));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+/* Without blur support, or when the viewer asks for less transparency, use
+   solid panels so text keeps its contrast. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .widget { background: #1c2030; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .widget { background: #1c2030; backdrop-filter: none; -webkit-backdrop-filter: none; }
+}
+.size-medium { grid-column: span 2; }
+.size-large { grid-column: span 2; grid-row: span 2; }
+.size-banner { grid-column: span 4; }
+
+.title { margin: 0 0 calc(1 * var(--u)); font-size: var(--title); font-weight: 500; color: var(--muted); }
+.row { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.muted { color: var(--muted); }
+.faint { color: var(--faint); }
+.hero { font-size: var(--hero); font-weight: 500; line-height: 1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.big-line { font-size: calc(5.4 * var(--u)); font-weight: 500; line-height: 1.2; }
+.inline-icon { width: 1em; height: 1em; vertical-align: -0.14em; }
+.changed, .event.moved, .event.new { color: var(--amber); }
+
+/* Clock */
+.clock-digital { justify-content: center; }
+/* The time sizes itself to the widget: no wider than the widget for its
+   number of characters (--chars), no taller than about half of it. */
+.clock-time { font-size: min(var(--hero), calc(100cqw / (var(--chars) * 0.6)), 50cqh); white-space: nowrap; }
+.clock-analog { align-items: center; justify-content: center; }
+.face { height: min(80cqh, 100cqw); max-width: 100%; }
+/* Roman: ivory round dial in a gold case, blued steel hands. */
+.roman-case { fill: #c9a75e; stroke: #8a6d2f; stroke-width: 1.5; }
+.roman-dial { fill: #f4efe2; }
+.roman-track { fill: none; stroke: #2a2a2a; stroke-width: 0.6; }
+.roman-tick { stroke: #2a2a2a; stroke-width: 0.6; }
+.roman-numeral { font-family: "Times New Roman", Georgia, serif; font-size: 19px; fill: #1b1b1b; text-anchor: middle; dominant-baseline: central; }
+.roman-hand { fill: #2b47a3; stroke: #1a2c6b; stroke-width: 0.6; }
+/* Glass: frosted disc, bright rim, white capsule hands, amber pin. */
+.glass-bevel { fill: none; stroke: rgb(255 255 255 / 0.07); stroke-width: 6; }
+.glass-marker { fill: rgb(255 255 255 / 0.55); stroke: rgb(255 255 255 / 0.8); stroke-width: 0.6; }
+.glass-hand { fill: rgb(255 255 255 / 0.94); stroke: rgb(255 255 255 / 0.4); stroke-width: 1.2; filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.35)); }
+.glass-hub { fill: rgb(255 255 255 / 0.3); stroke: rgb(255 255 255 / 0.85); stroke-width: 1.4; }
+.glass-pin { fill: var(--amber); }
+/* Baton: dark textured dial, white-gold batons and hands, pale lume. */
+.baton-case { fill: #b9c0cc; stroke: #6b7484; stroke-width: 1.5; }
+.baton-marker, .baton-hand { fill: #e9edf3; stroke: #7d8696; stroke-width: 0.8; }
+.baton-lume { fill: #f6fbf4; stroke: #c4ccd8; stroke-width: 0.4; }
+/* Gradient: bright disc against the dark backdrop, white hands from the rim. */
+.gradient-hand { stroke: #fff; stroke-linecap: round; filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.25)); }
+.gradient-rim { fill: none; stroke: rgb(255 255 255 / 0.35); stroke-width: 1.5; }
+.face { filter: drop-shadow(0 calc(1 * var(--u)) calc(2.4 * var(--u)) rgb(0 0 0 / 0.45)); }
+.clock-date { margin-top: calc(1.4 * var(--u)); font-size: calc(4.4 * var(--u)); }
+
+/* Weather */
+.weather-now { display: flex; align-items: center; gap: calc(2 * var(--u)); }
+.wicon { display: inline-flex; position: relative; flex: none; }
+.wicon svg { width: 100%; height: 100%; }
+.w-sm { width: calc(6 * var(--u)); height: calc(6 * var(--u)); margin: calc(0.6 * var(--u)) 0; }
+.w-md { width: calc(11 * var(--u)); height: calc(11 * var(--u)); }
+.w-lg { width: calc(15 * var(--u)); height: calc(15 * var(--u)); }
+.layered .behind { position: absolute; width: 62%; height: 62%; top: 0; right: 0; color: var(--amber); }
+.layered .front { position: relative; top: 14%; left: -6%; }
+.hourly { margin-top: auto; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); text-align: center; border-top: 2px solid rgb(255 255 255 / 0.12); padding-top: calc(1.6 * var(--u)); }
+.hour { display: flex; flex-direction: column; align-items: center; font-size: calc(3.4 * var(--u)); }
+.hour .muted { font-size: calc(2.8 * var(--u)); }
+.high-low { display: flex; gap: 0.8em; font-variant-numeric: tabular-nums; }
+.high-low .lo { color: var(--muted); }
+.high-low .inline-icon { width: 0.8em; height: 0.8em; vertical-align: -0.06em; margin-right: 0.1em; }
+.chance { font-size: calc(2.8 * var(--u)); color: var(--blue); }
+
+/* Lists */
+.event .time { display: inline-block; min-width: 5.2em; color: var(--muted); font-variant-numeric: tabular-nums; }
+.event.moved .time, .event.new .time { color: var(--amber); }
+.event.cancelled { color: var(--faint); text-decoration: line-through; }
+.tag { margin-left: 0.6em; font-size: calc(2.6 * var(--u)); padding: calc(0.2 * var(--u)) calc(0.8 * var(--u)); border-radius: calc(0.8 * var(--u)); background: rgb(214 128 20 / 0.3); color: var(--amber); text-decoration: none; display: inline-block; vertical-align: calc(0.3 * var(--u)); }
+.todo .inline-icon { margin-right: 0.4em; }
+
+/* Alerts */
+.alerts { justify-content: center; }
+.alerts.sev-info { background: var(--blue-glass); color: var(--blue-text); }
+.alerts.sev-warning { background: var(--amber-glass); color: var(--amber-text); }
+.alerts.sev-urgent { background: var(--red-glass); color: var(--red-text); }
+.alert-page { position: absolute; inset: calc(2.2 * var(--u)) calc(2.6 * var(--u)) calc(4.4 * var(--u)); display: flex; gap: calc(3 * var(--u)); align-items: center; opacity: 0; transition: opacity 700ms ease; }
+.alert-page.on { opacity: 1; }
+.alert { flex: 1; min-width: 0; }
+.alert-title { font-size: calc(4.6 * var(--u)); font-weight: 500; }
+.alert-message { margin-top: calc(0.6 * var(--u)); opacity: 0.85; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.sev-warning .alert-message { color: var(--amber); opacity: 1; }
+.dots { position: absolute; left: calc(2.6 * var(--u)); bottom: calc(2 * var(--u)); display: flex; gap: calc(1 * var(--u)); }
+.dot { width: calc(1.2 * var(--u)); height: calc(1.2 * var(--u)); border-radius: 50%; background: currentColor; opacity: 0.3; transition: opacity 700ms; }
+.dot.on { opacity: 1; }
+
+@media (prefers-reduced-motion: reduce) {
+  .alert-page, .dot { transition: none; }
+}
+.error { color: var(--red); padding: 2rem; white-space: pre-wrap; font-size: calc(2.4 * var(--u)); }

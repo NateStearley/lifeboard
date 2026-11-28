@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "build": "node scripts/build-catalog.mjs",
-    "example": "node scripts/compose-board.mjs --live examples/live.json --curated examples/curated.json --out examples/morning.jsonl",
+    "example": "node scripts/compose-board.mjs --live examples/live.json --curated examples/curated.json --out examples/morning.jsonl && node scripts/compose-board.mjs --layout layouts/big-clock.json --live examples/live.json --curated examples/curated.json --out examples/big-clock.jsonl",
     "check": "node scripts/check-board.mjs examples/morning.jsonl",
     "test": "node --test"
   },

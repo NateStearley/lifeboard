@@ -26,20 +26,13 @@ Sources: [v1.0 spec](https://a2ui.org/specification/v1.0-a2ui/),
 [defining a catalog](https://a2ui.org/guides/defining-a-catalog/),
 [SDKs](https://a2ui.org/concepts/sdks/).
 
-### Package readiness (main risk)
+### Package readiness
 
-npm registry, checked 2026-11-27:
-
-| Package | Version | `./v1_0` export |
-| --- | --- | --- |
-| `@a2ui/web_core` | 0.16.1 | yes |
-| `@a2ui/lit` | 0.16.0 | **no** (`./v0_8`, `./v0_9`) |
-| `@a2ui/react` | 0.16.1 | **no** (`./v0_8`, `./v0_9`) |
-
-The docs list v1.0 support for the Lit and React renderers. The published export
-maps don't show a v1.0 entry point. The package root might cover it; we haven't
-tested that. This is the first thing to prove (see the roadmap in
-[architecture.md](architecture.md)).
+The published `@a2ui/react` 0.16.1 and `@a2ui/lit` 0.16.0 have no `./v1_0`
+export, which looked like missing 1.0 support. It isn't: the package root
+supports 1.0, 0.9.1 and 0.9, and `./v0_9` only re-exports the root. The
+renderer spike confirmed this by rendering our boards
+([spike-renderer.md](spike-renderer.md)).
 
 ## 2. How A2UI relates to the alternatives
 

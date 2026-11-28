@@ -18,8 +18,8 @@ test("banner shows pairs", () => {
 });
 
 test("one alert, or none, does not cycle", () => {
-  assert.deepEqual(visibleAlerts([alert("A")], { now: 12_345_000 }), { alerts: [alert("A")], page: 0, pages: 1 });
-  assert.deepEqual(visibleAlerts([], { now: 5 }), { alerts: [], page: 0, pages: 1 });
+  assert.deepEqual(visibleAlerts([alert("A")], { now: 12_345_000 }), { alerts: [alert("A")], groups: [[alert("A")]], page: 0, pages: 1 });
+  assert.deepEqual(visibleAlerts([], { now: 5 }), { alerts: [], groups: [], page: 0, pages: 1 });
 });
 
 test("expired alerts drop out of the cycle", () => {

@@ -12,8 +12,16 @@
     "hour12": {
       "type": "boolean"
     },
-    "showSeconds": {
-      "type": "boolean"
+    "face": {
+      "type": "string",
+      "enum": [
+        "glass",
+        "roman",
+        "baton",
+        "gradient"
+      ],
+      "default": "glass",
+      "description": "Analog face, large size only. glass: clear frosted disc with a bright rim, glass hour markers and white capsule hands. roman: ivory round dial with Roman numerals and blued sword hands. baton: dark textured dial with thick hour batons, long oval hands and no numbers. gradient: bright colour gradient with no markers; the hands start at the rim."
     },
     "size": {
       "type": "string",
@@ -23,7 +31,7 @@
         "large"
       ],
       "default": "small",
-      "description": "Fixed preset. small: large digital time and short date. medium: digital time and full date. large: an analog clock face with the date below. Text is sized to read across a room; items that don't fit show as '+N more'."
+      "description": "Fixed preset. small: large digital time and short date. medium: digital time and full date. large: an analog clock face (see face) with the date below. Text is sized to read across a room; items that don't fit show as '+N more'."
     }
   },
   "required": [

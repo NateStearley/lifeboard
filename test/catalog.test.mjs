@@ -31,6 +31,9 @@ test("example board is the default layout plus the example data", () => {
   const committed = readFileSync(join(ROOT, "examples", "morning.jsonl"), "utf8");
   assert.equal(committed, toJsonl(composeBoard(layout, live, curated)), "run: npm run example");
   assert.deepEqual(checkMessages(parseJsonl(committed)), []);
+  const bigClock = readFileSync(join(ROOT, "examples", "big-clock.jsonl"), "utf8");
+  const bigLayout = readJson(join(ROOT, "layouts", "big-clock.json"));
+  assert.equal(bigClock, toJsonl(composeBoard(bigLayout, live, curated)), "run: npm run example");
 });
 
 test("check rejects unknown components, bad properties and dangling children", () => {

@@ -11,7 +11,8 @@ export function visibleAlerts(alerts, { size = "medium", cycleSeconds = DEFAULT_
   const perPage = ALERTS_PER_PAGE[size] ?? 1;
   const pages = Math.max(1, Math.ceil(current.length / perPage));
   const page = Math.floor(now / (cycleSeconds * 1000)) % pages;
-  return { alerts: current.slice(page * perPage, (page + 1) * perPage), page, pages };
+  const groups = Array.from({ length: Math.ceil(current.length / perPage) }, (_, i) => current.slice(i * perPage, (i + 1) * perPage));
+  return { alerts: groups[page] ?? [], groups, page, pages };
 }
 
 // Milliseconds until the next page, so the display can schedule one timeout

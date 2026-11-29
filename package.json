@@ -3,10 +3,11 @@
   "version": "0.0.1",
   "private": true,
   "description": "A personal dashboard that a Claude agent curates using A2UI.",
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "build": "node scripts/build-catalog.mjs",
-    "example": "node scripts/compose-board.mjs --live examples/live.json --curated examples/curated.json --out examples/morning.jsonl && node scripts/compose-board.mjs --layout layouts/big-clock.json --live examples/live.json --curated examples/curated.json --out examples/big-clock.jsonl",
+    "example": "rm -f examples/*.jsonl && node scripts/compose-board.mjs --now 2026-11-30T07:00:00-06:00 --live examples/live.json --curated examples/curated.json --out examples/morning.jsonl && node scripts/compose-board.mjs --now 2026-11-30T07:00:00-06:00 --layout layouts/big-clock.json --live examples/live.json --curated examples/curated.json --out examples/big-clock.jsonl && node scripts/compose-board.mjs --now 2026-12-05T08:00:00-06:00 --live examples/quiet/live.json --curated examples/quiet/curated.json --out examples/quiet.jsonl",
     "check": "node scripts/check-board.mjs examples/morning.jsonl",
     "test": "node --test"
   },

@@ -4,7 +4,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import {
   CATALOG_ID, CATALOG_PATH, ROOT, SUMMARY_PATH, buildCatalog, catalogSummary,
-  checkMessages, componentNames, composeBoard, parseJsonl, placeBoard, readJson, toJsonl, weatherAlerts,
+  buildBoard, checkMessages, componentNames, composeBoard, loadRankers, parseJsonl, placeBoard, readJson, toJsonl, weatherAlerts,
 } from "../scripts/lib.mjs";
 
 const create = (components) => [
@@ -13,6 +13,10 @@ const create = (components) => [
 const layout = readJson(join(ROOT, "layouts", "default.json"));
 const live = readJson(join(ROOT, "examples", "live.json"));
 const curated = readJson(join(ROOT, "examples", "curated.json"));
+const rankers = await loadRankers();
+const NOW = "2026-11-30T07:00:00-06:00";
+const board = (components, liveData = live, curatedData = curated, now = NOW) =>
+  buildBoard(components, liveData, curatedData, { now, rankers }).messages;
 
 test("committed catalog and summary match the component folders", () => {
   assert.deepEqual(readJson(CATALOG_PATH), buildCatalog(), "run: npm run build");
@@ -27,13 +31,17 @@ test("every component example passes the check", () => {
   }
 });
 
-test("example board is the default layout plus the example data", () => {
-  const committed = readFileSync(join(ROOT, "examples", "morning.jsonl"), "utf8");
-  assert.equal(committed, toJsonl(composeBoard(layout, live, curated)), "run: npm run example");
-  assert.deepEqual(checkMessages(parseJsonl(committed)), []);
-  const bigClock = readFileSync(join(ROOT, "examples", "big-clock.jsonl"), "utf8");
-  const bigLayout = readJson(join(ROOT, "layouts", "big-clock.json"));
-  assert.equal(bigClock, toJsonl(composeBoard(bigLayout, live, curated)), "run: npm run example");
+test("example boards are the layouts plus the example data", () => {
+  const cases = [
+    ["morning.jsonl", layout, live, curated, NOW],
+    ["big-clock.jsonl", readJson(join(ROOT, "layouts", "big-clock.json")), live, curated, NOW],
+    ["quiet.jsonl", layout, readJson(join(ROOT, "examples", "quiet", "live.json")), readJson(join(ROOT, "examples", "quiet", "curated.json")), "2026-12-05T08:00:00-06:00"],
+  ];
+  for (const [file, components, liveData, curatedData, now] of cases) {
+    const committed = readFileSync(join(ROOT, "examples", file), "utf8");
+    assert.equal(committed, toJsonl(board(components, liveData, curatedData, now)), `${file}: run npm run example`);
+    assert.deepEqual(checkMessages(parseJsonl(committed)), [], file);
+  }
 });
 
 test("check rejects unknown components, bad properties and dangling children", () => {
@@ -51,7 +59,7 @@ test("check rejects badly shaped data reached through bindings", () => {
     todos: [{ done: false }],
     reminders: "soon",
   };
-  const errors = checkMessages(composeBoard(layout, live, bad));
+  const errors = checkMessages(board(layout, live, bad));
   assert.equal(errors.length, 3, errors.join("\n"));
   assert.ok(errors.some((error) => error.startsWith("/curated/todos")), errors.join("\n"));
 });
@@ -67,19 +75,20 @@ test("check rejects a size the component does not support", () => {
 test("every layout fits the screen and passes the check with the example data", () => {
   for (const name of readdirSync(join(ROOT, "layouts"))) {
     const components = readJson(join(ROOT, "layouts", name));
-    assert.deepEqual(checkMessages(composeBoard(components, live, curated)), [], name);
+    assert.deepEqual(checkMessages(board(components)), [], name);
   }
 });
 
 test("check rejects an unknown weather icon, inline or bound", () => {
   const bad = { ...live, weather: { ...live.weather, icon: "sunny", hourly: [{ ...live.weather.hourly[0], icon: "tornado" }] } };
-  const errors = checkMessages(composeBoard(layout, bad, curated));
+  const errors = checkMessages(board(layout, bad, curated));
   assert.equal(errors.length, 2, errors.join("\n"));
 });
 
-test("default layout fills the screen exactly", () => {
-  const byId = new Map(layout.map((component) => [component.id, component]));
-  const { placed, overflow } = placeBoard(layout[0].children.map((id) => byId.get(id)));
+test("arranged default layout fills the screen exactly", () => {
+  const components = board(layout).at(-1).updateComponents.components;
+  const byId = new Map(components.map((component) => [component.id, component]));
+  const { placed, overflow } = placeBoard(components[0].children.map((id) => byId.get(id)));
   assert.deepEqual(overflow, []);
   assert.equal(placed.reduce((cells, widget) => cells + widget.width * widget.height, 0), 12);
 });
@@ -108,6 +117,6 @@ test("rain or snow later today becomes an alert, most severe kind first", () => 
 });
 
 test("example board shows the agent's alert and the snow alert", () => {
-  const [, data] = composeBoard(layout, live, curated);
+  const [, data] = board(layout);
   assert.deepEqual(data.updateDataModel.value.alerts.map((alert) => alert.title), ["Standup moved", "Snow today"]);
 });

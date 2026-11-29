@@ -1,0 +1,25 @@
+{
+  "weather": {
+    "location": "Minneapolis",
+    "temperature": 41,
+    "icon": "partly-cloudy",
+    "condition": "Partly cloudy",
+    "high": 46,
+    "low": 37,
+    "hourly": [
+      { "time": "2026-12-05T09:00:00-06:00", "temperature": 41, "icon": "partly-cloudy" },
+      { "time": "2026-12-05T10:00:00-06:00", "temperature": 43, "icon": "partly-cloudy" },
+      { "time": "2026-12-05T11:00:00-06:00", "temperature": 44, "icon": "clear" },
+      { "time": "2026-12-05T12:00:00-06:00", "temperature": 45, "icon": "clear" },
+      { "time": "2026-12-05T13:00:00-06:00", "temperature": 46, "icon": "clear" },
+      { "time": "2026-12-05T14:00:00-06:00", "temperature": 46, "icon": "partly-cloudy" }
+    ]
+  },
+  "agenda": [
+    { "title": "Gym", "start": "2026-12-05T08:30:00-06:00" },
+    { "title": "Design review", "start": "2026-12-05T10:00:00-06:00" },
+    { "title": "Lunch with Sam", "start": "2026-12-05T12:00:00-06:00", "location": "Example Cafe" },
+    { "title": "1:1 with manager", "start": "2026-12-05T14:00:00-06:00" },
+    { "title": "Pick up groceries", "start": "2026-12-05T17:30:00-06:00" }
+  ]
+}

@@ -1,10 +1,10 @@
 [
   {"id": "root", "component": "Board", "children": ["agenda", "clock", "weather", "alerts", "todos", "upcoming", "reminders"]},
-  {"id": "alerts", "component": "Alerts", "size": "medium", "items": {"@path": "/alerts"}},
+  {"id": "alerts", "component": "Alerts", "items": {"@path": "/alerts"}},
   {"id": "clock", "component": "Clock", "size": "small", "hour12": true},
-  {"id": "weather", "component": "Weather", "size": "small", "unit": "F", "location": {"@path": "/live/weather/location"}, "temperature": {"@path": "/live/weather/temperature"}, "icon": {"@path": "/live/weather/icon"}, "condition": {"@path": "/live/weather/condition"}, "high": {"@path": "/live/weather/high"}, "low": {"@path": "/live/weather/low"}, "hourly": {"@path": "/live/weather/hourly"}},
-  {"id": "agenda", "component": "Agenda", "size": "large", "title": "Today", "events": {"@path": "/live/agenda"}},
-  {"id": "todos", "component": "TodoList", "size": "medium", "title": "Todo", "items": {"@path": "/curated/todos"}},
-  {"id": "reminders", "component": "Reminders", "size": "small", "title": "Reminders", "items": {"@path": "/curated/reminders"}},
-  {"id": "upcoming", "component": "UpcomingEvents", "size": "small", "title": "Coming up", "events": {"@path": "/curated/upcoming"}}
+  {"id": "weather", "component": "Weather", "unit": "F", "location": {"@path": "/live/weather/location"}, "temperature": {"@path": "/live/weather/temperature"}, "icon": {"@path": "/live/weather/icon"}, "condition": {"@path": "/live/weather/condition"}, "high": {"@path": "/live/weather/high"}, "low": {"@path": "/live/weather/low"}, "hourly": {"@path": "/live/weather/hourly"}},
+  {"id": "agenda", "component": "Agenda", "title": "Today", "events": {"@path": "/live/agenda"}},
+  {"id": "todos", "component": "TodoList", "title": "Todo", "items": {"@path": "/curated/todos"}},
+  {"id": "reminders", "component": "Reminders", "title": "Reminders", "items": {"@path": "/curated/reminders"}},
+  {"id": "upcoming", "component": "UpcomingEvents", "title": "Coming up", "events": {"@path": "/curated/upcoming"}}
 ]

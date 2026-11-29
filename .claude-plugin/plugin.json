@@ -1,7 +1,18 @@
 {
   "name": "lifeboard",
-  "version": "0.0.1",
-  "description": "Curate a personal dashboard screen with A2UI. Early scaffold: no display yet.",
-  "author": { "name": "Nate Stearley" },
-  "repository": "https://github.com/NateStearley/lifeboard"
+  "version": "0.1.0",
+  "description": "A living-room dashboard that Claude keeps up to date: agenda, todos, reminders, weather and alerts, arranged by what matters today.",
+  "license": "MIT",
+  "author": {
+    "name": "Nate Stearley"
+  },
+  "repository": "https://github.com/NateStearley/lifeboard",
+  "mcpServers": {
+    "lifeboard": {
+      "command": "node",
+      "args": [
+        "${CLAUDE_PLUGIN_ROOT}/mcp/server.mjs"
+      ]
+    }
+  }
 }

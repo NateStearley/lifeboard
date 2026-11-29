@@ -1,5 +1,7 @@
 node_modules/
 dist/
+# The built display ships with the plugin, so installing needs no build step.
+!/display/dist/
 .env
 .env.*
 .DS_Store

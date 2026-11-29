@@ -6,7 +6,7 @@
     {
       "name": "lifeboard",
       "source": "./",
-      "description": "Curate a personal dashboard screen with A2UI. Early scaffold: no display yet."
+      "description": "A living-room dashboard that Claude keeps up to date."
     }
   ]
 }

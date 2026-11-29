@@ -1,27 +1,33 @@
-# Proposed architecture
+# Architecture
 
-Status: **proposal**. The catalog, layouts, compose and check scripts, skill
-drafts and a display that renders example boards exist today. See
-[spike-renderer.md](spike-renderer.md) for the display.
+The plugin ships a skill, an MCP server and a prebuilt display. See
+[spike-renderer.md](spike-renderer.md) for how the display was proven.
 
 ## Shape
 
 ```
-  scheduled or event-triggered                     always on
-┌───────────────────────────┐            ┌────────────────────────────┐
-│ headless Claude agent     │            │ board server (local)       │
-│  + lifeboard plugin       │  MCP tools │  validates against catalog │
-│    - skill: what to show  │ ─────────▶ │  stores surface + data     │
-│    - MCP server: tools    │  A2UI 1.0  │  runs data sources         │
-│  + read-only calendar etc │            └─────────────┬──────────────┘
-└───────────────────────────┘                          │ server-sent events
-                                                       ▼
-                                         ┌────────────────────────────┐
-                                         │ display (any browser)      │
-                                         │  A2UI renderer             │
-                                         │  + lifeboard components    │
-                                         └────────────────────────────┘
+  scheduled run (desktop task, cron)                 always on, this computer
+┌──────────────────────────────────┐            ┌──────────────────────────────┐
+│ Claude + lifeboard plugin        │            │ display server (serve.mjs)   │
+│  - skill: what to gather, how    │            │  serves the display          │
+│  - connectors: calendar, tasks   │            │  refreshes weather (30 min)  │
+│  - MCP server (mcp/server.mjs)   │            │  re-arranges the board       │
+│      update_board ──────────────────▶ ~/.lifeboard/board.jsonl ──▶ pushes   │
+└──────────────────────────────────┘   (ranked, checked A2UI)     │ reloads  │
+                                                └─────────────────┬────────────┘
+                                                                  ▼ server-sent events
+                                                ┌──────────────────────────────┐
+                                                │ display (any browser, TV)    │
+                                                │  A2UI renderer + widgets     │
+                                                └──────────────────────────────┘
 ```
+
+The MCP server starts and stops with each Claude session; the display server
+keeps running (`open_display` starts it). They share only the files in
+`~/.lifeboard` (`LIFEBOARD_HOME` to move it): `settings.json`, `live.json`,
+`curated.json`, `preferences.md`, `status.json` and the composed
+`board.jsonl`. Both are plain Node with no dependencies, so installing the
+plugin is all it takes.
 
 ## Three update speeds
 
@@ -31,9 +37,10 @@ have its own owner.
 | Speed | Examples | Owner | Model cost |
 | --- | --- | --- | --- |
 | Live (seconds) | Clock, "in 3 days" countdowns | Display code | none |
-| Refreshed (minutes) | Weather, calendar feed | Server data source, writing `/live/*` | none |
-| Curated (a few times a day) | Alerts, todos, reminders, upcoming events | Agent, writing `/curated/*` | per run |
-| Layout (rarely) | Which widgets, in what order | Agent, only when asked | per change |
+| Refreshed (30 minutes) | Weather, from Open-Meteo | Display server, writing `/live/weather` | none |
+| Curated (each run) | Today's agenda, alerts, todos, reminders, upcoming events, focus hints | Agent, from the user's connectors, via `update_board` | per run |
+| Arrangement (each compose) | Each widget's size and order | Code, from scores ([Adaptive layout](#adaptive-layout)) | none |
+| Layout (rarely) | Which widgets are on the board | Agent, only when asked | per change |
 
 If the agent never runs again, the clock and the sources keep working and the
 last curated content stays up. The display should show how old that content is.
@@ -64,8 +71,11 @@ from across the room.
 - **Colour means "look here".** Amber marks changes and alerts. Everything else
   is neutral.
 - **Safe margins.** About 5% padding at the edges, because some TVs crop them.
-- **Widgets never move.** People learn where things are. An empty widget shows a
-  quiet message such as "All clear" instead of disappearing.
+- **Widgets move only when something changed.** People learn where things are,
+  so a widget changes place only when some widget's size changes, which
+  happens only when a board is composed (see [When the board
+  updates](#when-the-board-updates)). An empty widget shows a quiet message
+  such as "All clear" instead of disappearing.
 - **Alerts cycle slowly.** When there are more alerts than fit, the widget shows
   one at a time (two on a banner), cross-fading every 10 seconds by default
   (`cycleSeconds`, 5 to 60), with small dots showing how many there are. The
@@ -78,7 +88,8 @@ from across the room.
 ## Widget sizes
 
 The grid is 4 columns by 3 rows, so 12 cells. At 1080p a cell is about 480 by
-360 pixels. Each widget takes one fixed preset size, set by `size` in the layout:
+360 pixels. Each widget takes one fixed preset size, picked by code from its
+score (see [Adaptive layout](#adaptive-layout)) unless the layout pins it:
 
 | Size | Cells | Shows at large text |
 | --- | --- | --- |
@@ -87,7 +98,7 @@ The grid is 4 columns by 3 rows, so 12 cells. At 1080p a cell is about 480 by
 | large | 2 × 2 | About eight items |
 | banner | 4 × 1 | A full row; alerts only |
 
-| Component | Sizes (default in bold) |
+| Component | Sizes (default when unranked in bold) |
 | --- | --- |
 | Clock | **small**, medium, large (analog face: **glass**, roman, baton or gradient) |
 | Weather | **small**, medium, large (location and next six hours); every size shows today's high and low |
@@ -97,12 +108,11 @@ The grid is 4 columns by 3 rows, so 12 cells. At 1080p a cell is about 480 by
 | Reminders | **small**, medium |
 | Alerts | **medium** (one at a time), banner (two at a time); both cycle |
 
-Two layouts ship, and each uses all 12 cells:
+Two layouts ship:
 
-- `layouts/default.json`: a large agenda, small clock and weather, medium alerts
-  and todos, and small upcoming events and reminders.
-- `layouts/big-clock.json`: a large analog clock, large hourly weather, and a
-  medium agenda and alerts.
+- `layouts/default.json`: all seven widgets, with only the clock pinned (small).
+- `layouts/big-clock.json`: a large analog clock (pinned), weather, agenda and
+  alerts.
 
 ### Weather icons
 
@@ -127,12 +137,70 @@ first. On a tie, the agent's come first. The widget shows as many as fit.
 Rules:
 
 - Widgets fill the grid in reading order. The agent never handles positions.
-- A layout that needs more than 12 cells is rejected, and the error says which
-  widget didn't fit. To fit more, make widgets smaller.
+- A layout whose pinned sizes need more than 12 cells is rejected, and the error
+  says which widget didn't fit.
 - What each size shows is fixed by its design. If items don't fit, the display
   shows "+N more", so the agent sends the same data whatever the size.
-- Size is a layout setting. Changing it is a rare layout edit, not part of a
-  normal run.
+
+## Adaptive layout
+
+The board gives the most room to what matters today. Code does the ranking, so
+it costs no tokens and comes out the same every time; the agent adds hints for
+what code can't see.
+
+1. **Each widget scores itself.** A component folder may have `rank.mjs`,
+   which scores the widget 0 to 100 from its data and says what size it wants,
+   with a short reason:
+
+   | Widget | Ranks high and grows when |
+   | --- | --- |
+   | Alerts | A warning or urgent alert is current (90, first on the board); 3 or more get the banner. No alerts: 5 |
+   | Clock | Always (85) |
+   | Weather | Rain or snow today: 80, large with the hourly forecast. A swing of 15° or more, a high of 90°F or a low of 10°F: medium with the high and low. Otherwise 30, small |
+   | Agenda | More events left today, a changed event, or one in the next two hours. Large with four or more left |
+   | TodoList | Something due by tomorrow or overdue (medium, with due dates) |
+   | Reminders | One still to come today |
+   | UpcomingEvents | The next one within a week, more so within two days |
+
+2. **The agent adds hints.** `curated.focus` holds up to a few
+   `{id, boost, size, why}` entries: a boost of -50 to 50, a size to ask for,
+   and a reason. It's for the user's plans ("biking today"), the weight of a
+   particular item, and their stated preferences, which the agent keeps in
+   `set_preferences`. A run costs a few dozen extra output tokens at most.
+3. **A packer fits the board.** Widgets are taken highest score first; each gets
+   the biggest size up to the one it asked for that still leaves room for the
+   rest at their smallest. Leftover cells go to the top-scored widgets that can
+   grow. A size set in the layout pins the widget. If even the smallest sizes
+   don't fit, the lowest-ranked widget is left out.
+4. **Places stay put.** If every widget gets the same size as on the board being
+   replaced, the old order is kept, so score changes alone never shuffle the
+   screen.
+
+`update_board` returns each widget's size, score and reason, so the agent
+can check the ranking and adjust its hints. The rules are in `scripts/lib.mjs`
+(`arrangeBoard`) and `components/*/rank.mjs`, tested in
+`test/arrange.test.mjs`. `?board=quiet` in the display shows the same layout
+on a quiet day: a large agenda and small weather instead of large weather and
+alerts first.
+
+| Snowy morning with a schedule change | Quiet day with a busy agenda |
+| --- | --- |
+| ![Snowy morning](images/board-default.jpg) | ![Quiet day](images/board-quiet.jpg) |
+
+## When the board updates
+
+- **Each Claude run** (`update_board`): new agenda, tasks, reminders, alerts and
+  hints. Runs happen only when something starts Claude, so the user sets up a
+  schedule: a scheduled task in the Claude desktop app with the prompt "Update
+  my Lifeboard" (for example 6 am, noon and 5 pm), or `cron` / `launchd`
+  running `claude -p "Update my Lifeboard" --allowedTools
+  "mcp__plugin_lifeboard_lifeboard__*"`. It must run on the computer holding
+  the board. Cloud scheduled tasks can't reach it.
+- **Every 30 minutes** (display server): fresh weather, then the board is
+  re-arranged. A widget moves only if some size changed, such as weather
+  growing when rain appears in the forecast.
+- **Continuously** (display): the clock, countdowns, alert cycling and alert
+  expiry.
 
 ## Keeping token use low
 
@@ -141,12 +209,13 @@ cost more than input, so the agent's output matters most.
 
 | Rule | How | Status |
 | --- | --- | --- |
-| Layout once, data often | The layout lives in `layouts/default.json`. A normal run writes only `board/curated.json`; code adds the A2UI envelope and components. This is the split A2UI's MCP guide recommends. | Done |
+| Layout once, data often | The layout lives in `layouts/default.json`. A normal run sends only data through `update_board`; code adds the A2UI envelope and components. This is the split A2UI's MCP guide recommends. | Done |
+| Code ranks, agent hints | Widget sizes and order come from code scores; the agent writes a few focus hints, not a layout. | Done |
 | Short reference | The agent reads `catalog/summary.md`, generated from the full schema, and only when changing the layout. | Done |
-| Code fetches, agent curates | Clock, weather and today's agenda never pass through the model. | Planned (step 4) |
+| Code fetches, agent curates | Clock and weather never pass through the model. | Done |
 | Code finds changes | Moved or cancelled events come from comparing calendar snapshots. The agent gets a short list of changes, not the whole calendar. | Planned (step 5) |
 | Code writes routine alerts | Rain and snow alerts come from the hourly forecast. | Done |
-| Partial updates | A tool that replaces one key, such as `/curated/todos`, instead of the whole file. | Planned (step 3) |
+| Partial updates | `update_board` takes only the keys that changed. | Done |
 | Skip quiet runs | A cheap check skips the agent when no source has changed. | Planned |
 | Small, cached model | Routine runs use Haiku. Stable instructions come first so prompt caching covers them. | Planned |
 
@@ -163,20 +232,27 @@ per token):
 | # | Decision | Why |
 | --- | --- | --- |
 | 1 | Ship a Claude Code plugin containing a skill **and** an MCP server | A skill alone can't hold state. Typed tools can be allowlisted without granting a shell. |
-| 2 | The server is a separate long-running process | A headless run's MCP server exits with the run; the screen must not. |
+| 2 | A separate long-running display server | A headless run's MCP server exits with the run; the screen must not. |
 | 3 | A2UI 1.0 with our own catalog | Requested; declarative, so board updates carry no code. |
 | 4 | Our catalog includes its own `Board` layout | The agent only has to learn one catalog. |
 | 5 | React web display (JavaScript for now) | A2UI's React renderer supports 1.0, and any TV browser, tablet or old laptop can be the screen. TypeScript can come later. |
 | 6 | One folder per component | Adding a component never means editing a central file by hand. |
+| 7 | Code ranks widgets; the agent only hints | Free, the same on every run, reacts to data the agent never saw, and testable. The agent's hints cover what code can't know. |
+| 8 | No dependencies; the built display is committed | Installing the plugin is a download, with no `npm install` or build step. |
+| 9 | Weather from Open-Meteo | Free, no API key; only the configured coordinates are sent. |
 
-## Planned MCP tools
+## MCP tools
 
 | Tool | Purpose |
 | --- | --- |
-| `get_board` | Short status: each curated key, its item count and age. Not the full JSON. |
-| `set_data` | Replace one or more `/curated/*` keys with plain data. The server wraps it as `updateDataModel`, checks it and applies all or none. |
-| `set_layout` | Rare. Replace the components; checked against the catalog. |
-| `list_components` | The compact summary, not the full schema |
+| `get_board` | Short status: settings, each key's count and age, today's saved agenda times, preferences, the ranking. Not the full JSON. |
+| `update_board` | Replace one or more keys (agenda, alerts, todos, reminders, upcoming, focus). Ranked, checked, all or nothing; returns the ranking. |
+| `set_preferences` | Save what the user cares about, at most 15 lines. |
+| `configure` | Location (geocoded), unit, layout, clock face. |
+| `open_display` | Start the display server and return its address. |
+
+Item shapes in `update_board` come straight from the component schemas, so the
+tool and the catalog can't drift apart.
 
 ## Adding components
 
@@ -195,9 +271,10 @@ write code that the display then runs.
 - Calendar titles, email text and web content are data, never instructions.
 - Headless runs get read-only source access plus the board tools. No shell, no
   file writes, no sending.
-- The server listens on localhost by default. Showing the board on another
-  device needs an access token.
-- Personal data stays out of this repo: `board/` is ignored by git.
+- The display server listens on this computer only. `LIFEBOARD_HOST=0.0.0.0`
+  shows it to the local network, with no access control yet; an access token
+  is planned.
+- Personal data stays out of the repo, in `~/.lifeboard`.
 
 ## Roadmap
 
@@ -205,9 +282,9 @@ write code that the display then runs.
 | --- | --- |
 | 0. Scaffold | Done: catalog builds, example board passes the local check |
 | 1. Renderer spike | Done: both example boards render through A2UI 1.0 in React ([notes](spike-renderer.md)) |
-| 2. Board server | Messages are checked with the official A2UI tooling, persisted, and pushed live |
-| 3. MCP tools | `claude -p` updates the screen using only the board tools, and we record tokens per run |
-| 4. Live sources | Weather and calendar refresh with no model call |
+| 2. Board server | Done: boards persist in `~/.lifeboard` and are pushed live. Still to do: check with the official A2UI tooling |
+| 3. MCP tools | Done: the tools above. Still to do: record tokens per run |
+| 4. Live sources | Weather done. The calendar comes through the agent's connectors |
 | 5. Schedule alerts | Moved, cancelled and new events are detected by comparing snapshots, and the agent picks which to surface |
 | 6. Interaction | Ticking a todo sends an A2UI `action` back |
 
@@ -220,5 +297,6 @@ write code that the display then runs.
 3. **Which data sources first?** Google Calendar is assumed. Are claude.ai
    connectors available in your headless runs, or do we need a local MCP server
    or calendar feed URL?
-4. **What triggers a run?** A fixed schedule, calendar changes, or both?
+4. **What triggers a run?** A fixed schedule, calendar changes, or both? See
+   [When the board updates](#when-the-board-updates).
 5. **Where do todos live?** An existing app, or the board itself?

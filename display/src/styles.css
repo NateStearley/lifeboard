@@ -187,3 +187,4 @@ body {
   .alert-page, .dot { transition: none; }
 }
 .error { color: var(--red); padding: 2rem; white-space: pre-wrap; font-size: calc(2.4 * var(--u)); }
+.waiting { height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(2 * var(--u)); }

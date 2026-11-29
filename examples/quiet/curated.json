@@ -1,0 +1,6 @@
+{
+  "alerts": [],
+  "todos": [{ "label": "Return library books", "done": false }, { "label": "Call the plumber", "done": true }],
+  "reminders": [],
+  "upcoming": [{ "title": "Mom's birthday", "date": "2026-12-07", "note": "Card is in the drawer" }]
+}

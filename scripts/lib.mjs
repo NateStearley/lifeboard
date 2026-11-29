@@ -1,7 +1,7 @@
 // Shared helpers. No dependencies, so the scaffold runs on a bare Node install.
-import { readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join, dirname } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 export const CATALOG_ID = "https://github.com/NateStearley/lifeboard/catalog/v1";
@@ -225,6 +225,123 @@ export function placeBoard(widgets, catalog = buildCatalog()) {
     placed.push({ id: widget.id, size, ...spot, width, height });
   }
   return { placed, overflow };
+}
+
+// --- Arranging: code ranks the widgets, the agent only adds hints ---
+
+const SIZE_ORDER = ["small", "medium", "large", "banner"];
+const allowedSizes = (catalog, component) =>
+  SIZE_ORDER.filter((size) => catalog.components[component]?.properties?.size?.enum?.includes(size));
+
+// Each component folder may have rank.mjs, whose default export scores the
+// widget from its data: { score: 0-100, size, why }.
+export async function loadRankers() {
+  const rankers = {};
+  for (const name of componentNames()) {
+    const path = join(ROOT, "components", name, "rank.mjs");
+    if (existsSync(path)) rankers[name] = (await import(pathToFileURL(path))).default;
+  }
+  return rankers;
+}
+
+const resolve = (props, model) =>
+  Object.fromEntries(Object.entries(props).map(([key, value]) => [key, value?.["@path"] ? getAt(model, value["@path"]) : value]));
+
+// The agent's hints in curated.focus: [{id, boost (-50 to 50), size, why}].
+export function checkFocus(focus, layout, catalog = buildCatalog()) {
+  if (focus === undefined) return [];
+  if (!Array.isArray(focus)) return ["/curated/focus: must be a list"];
+  const byId = new Map(layout.map((c) => [c.id, c]));
+  return focus.flatMap((hint, index) => {
+    const label = `/curated/focus[${index}]`;
+    const widget = byId.get(hint?.id);
+    if (!widget || widget.id === "root") return [`${label}: no widget "${hint?.id}" in the layout`];
+    const errors = [];
+    for (const key of Object.keys(hint)) if (!["id", "boost", "size", "why"].includes(key)) errors.push(`${label}: unknown field ${key}`);
+    if (hint.boost !== undefined && !(Number.isInteger(hint.boost) && Math.abs(hint.boost) <= 50)) errors.push(`${label}.boost: a whole number from -50 to 50`);
+    const sizes = allowedSizes(catalog, widget.component);
+    if (hint.size !== undefined && !sizes.includes(hint.size)) errors.push(`${label}.size: must be one of ${sizes.join(", ")}`);
+    return errors;
+  });
+}
+
+// Picks each widget's size and order. Widgets are taken by score, highest
+// first; each gets the biggest size up to the one it asked for that still
+// leaves room for the rest at their smallest. Leftover cells go to the
+// highest-scored widgets that can grow. A widget whose layout sets `size` is
+// pinned to it. If the sizes come out the same as `previous` (a list of
+// {id, size} in board order), the previous order is kept, so widgets only move
+// when something changed enough to resize one.
+export function arrangeBoard(layout, context, { rankers = {}, previous, catalog = buildCatalog() } = {}) {
+  const root = layout.find((c) => c.id === "root");
+  const byId = new Map(layout.map((c) => [c.id, c]));
+  const model = { live: context.live, curated: context.curated, alerts: context.alerts };
+  const focus = new Map((context.curated?.focus ?? []).map((hint) => [hint.id, hint]));
+  const widgets = (root?.children ?? []).map((id, index) => {
+    const component = byId.get(id);
+    const sizes = allowedSizes(catalog, component.component);
+    const fallback = catalog.components[component.component]?.properties?.size?.default ?? sizes[0];
+    const ranked = rankers[component.component]?.({ ...context, data: resolve(component, model) }) ?? { score: 30, size: fallback };
+    const hint = focus.get(id) ?? {};
+    const pinned = component.size;
+    return {
+      id, index, sizes, pinned: Boolean(pinned),
+      score: Math.max(0, Math.min(100, ranked.score + (hint.boost ?? 0))),
+      wants: pinned ?? hint.size ?? (sizes.includes(ranked.size) ? ranked.size : fallback),
+      why: hint.why ?? ranked.why,
+      component,
+    };
+  });
+  widgets.sort((a, b) => b.score - a.score || a.index - b.index);
+
+  const fits = (list) => placeBoard(list.map((w) => ({ id: w.id, component: w.component.component, size: w.size })), catalog).overflow.length === 0;
+  const chosen = [];
+  const dropped = [];
+  widgets.forEach((widget, i) => {
+    const rest = widgets.slice(i + 1).map((w) => ({ ...w, size: w.pinned ? w.wants : w.sizes[0] }));
+    const options = widget.pinned ? [widget.wants] : widget.sizes.slice(0, widget.sizes.indexOf(widget.wants) + 1).reverse();
+    const size = options.find((option) => fits([...chosen, { ...widget, size: option }, ...rest]));
+    if (size) chosen.push({ ...widget, size });
+    else dropped.push(widget);
+  });
+  for (let grew = true; grew; ) {
+    grew = false;
+    for (const widget of chosen) {
+      const bigger = widget.pinned ? undefined : widget.sizes[widget.sizes.indexOf(widget.size) + 1];
+      if (!bigger) continue;
+      const before = widget.size;
+      widget.size = bigger;
+      if (fits(chosen)) { grew = true; break; }
+      widget.size = before;
+    }
+  }
+
+  let order = chosen;
+  if (previous?.length === chosen.length) {
+    const sizes = new Map(chosen.map((w) => [w.id, w]));
+    if (previous.every((p) => sizes.get(p.id)?.size === p.size)) order = previous.map((p) => sizes.get(p.id));
+  }
+  const keep = new Set(order.map((w) => w.id));
+  const components = [
+    { ...root, children: order.map((w) => w.id) },
+    ...order.map(({ component, size }) => ({ ...component, size })),
+    ...layout.filter((c) => c.id !== "root" && !keep.has(c.id) && !(root?.children ?? []).includes(c.id)),
+  ];
+  const report = [
+    ...order.map(({ id, size, score, why, pinned }) => ({ id, size, score, why, pinned })),
+    ...dropped.map(({ id, score, why }) => ({ id, size: null, score, why: why ?? "no room" })),
+  ];
+  return { components, report };
+}
+
+// Layout + data -> A2UI messages, with code choosing sizes and order.
+export function buildBoard(layout, live = {}, curated = {}, { now = Date.now(), today, rankers, previous, catalog } = {}) {
+  const weather = weatherAlerts(live.weather);
+  const alerts = mergeAlerts(curated.alerts ?? [], weather);
+  const at = typeof now === "string" ? Date.parse(now) : now;
+  const day = today ?? (typeof now === "string" ? now.slice(0, 10) : new Date(at).toLocaleDateString("en-CA"));
+  const { components, report } = arrangeBoard(layout, { live, curated, alerts, weatherAlerts: weather, now: at, today: day }, { rankers, previous, catalog });
+  return { messages: composeBoard(components, live, curated), report };
 }
 
 // A quick check, NOT full A2UI or JSON Schema validation: envelope, component

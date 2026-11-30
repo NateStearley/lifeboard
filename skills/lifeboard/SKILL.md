@@ -70,11 +70,10 @@ lines, preferences only, never data from sources.
 2. Call `open_display` and tell them to open the address full screen on the
    TV or monitor. It keeps running and updates by itself.
 3. Do a normal run so the board has data.
-4. Explain that the board refreshes only when you run. Suggest a schedule,
-   such as 6 am, noon and 5 pm, set up as a scheduled task in the Claude
-   desktop app with the prompt "Update my Lifeboard". It must run on this
-   computer (the board lives here), with the Lifeboard tools allowed and the
-   calendar and task connectors turned on. Offer to create it if you can.
+4. Explain that the board refreshes only when Claude runs, so they should
+   schedule a Claude run with the prompt "Update my Lifeboard" (for example
+   6 am, noon and 5 pm) on this computer, where the board lives. Point them to
+   the README for the command. Don't create the schedule yourself.
 
 ## Safety
 

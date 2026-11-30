@@ -6,7 +6,7 @@ The plugin ships a skill, an MCP server and a prebuilt display. See
 ## Shape
 
 ```
-  scheduled run (desktop task, cron)                 always on, this computer
+  scheduled Claude run (cron, launchd)               always on, this computer
 ┌──────────────────────────────────┐            ┌──────────────────────────────┐
 │ Claude + lifeboard plugin        │            │ display server (serve.mjs)   │
 │  - skill: what to gather, how    │            │  serves the display          │
@@ -191,10 +191,9 @@ alerts first.
 
 - **Each Claude run** (`update_board`): new agenda, tasks, reminders, alerts and
   hints. Runs happen only when something starts Claude, so the user sets up a
-  schedule: a scheduled task in the Claude desktop app with the prompt "Update
-  my Lifeboard" (for example 6 am, noon and 5 pm), or `cron` / `launchd`
-  running `claude -p "Update my Lifeboard" --allowedTools
-  "mcp__plugin_lifeboard_lifeboard__*"`. It must run on the computer holding
+  schedule: a scheduled Claude run, such as `cron` or `launchd` running
+  `claude -p "Update my Lifeboard" --allowedTools
+  "mcp__plugin_lifeboard_lifeboard__*"` (for example at 6 am, noon and 5 pm). It must run on the computer holding
   the board. Cloud scheduled tasks can't reach it.
 - **Every 30 minutes** (display server): fresh weather, then the board is
   re-arranged. A widget moves only if some size changed, such as weather

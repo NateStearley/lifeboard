@@ -69,13 +69,12 @@ apps.
 
 ## Keep it up to date
 
-The board changes only when Claude runs, so set up a schedule. Create a
-scheduled task in the Claude desktop app with the prompt **"Update my
-Lifeboard"**, for example at 6 am, noon and 5 pm. It must run on the computer
-that shows the board, with your calendar and task connectors turned on. Weather
-refreshes on its own every 30 minutes.
+The board changes only when Claude runs, so schedule a Claude run with the
+prompt **"Update my Lifeboard"**, for example at 6 am, noon and 5 pm. It must
+run on the computer that shows the board, with your calendar and task
+connectors available. Weather refreshes on its own every 30 minutes.
 
-From a terminal or `cron`, the same run is:
+The run, for `cron` or `launchd`:
 
 ```bash
 claude -p "Update my Lifeboard" --allowedTools "mcp__plugin_lifeboard_lifeboard__*"
